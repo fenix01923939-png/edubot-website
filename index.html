@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduBot — School Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ──────────────────────────────────────────────── */
+:root {
+  --bg:        #0b0e17;
+  --panel:     #111622;
+  --glass:     rgba(255,255,255,0.045);
+  --glass2:    rgba(255,255,255,0.075);
+  --glass3:    rgba(255,255,255,0.11);
+  --border:    rgba(255,255,255,0.07);
+  --border2:   rgba(255,255,255,0.13);
+  --txt:       #e8ecf7;
+  --txt2:      #7e88a3;
+  --txt3:      #3e4558;
+  --blue:      #4f7dff;
+  --purple:    #7b5cf5;
+  --green:     #22c55e;
+  --red:       #ef4444;
+  --yellow:    #f59e0b;
+  --blue-glow: rgba(79,125,255,0.20);
+  --red-soft:  rgba(239,68,68,0.12);
+  --r:         18px;
+  --r-sm:      11px;
+  --font:      'Sora', sans-serif;
+  --mono:      'JetBrains Mono', monospace;
+}
+[data-theme="light"] {
+  --bg:       #f0f3fc;
+  --panel:    #ffffff;
+  --glass:    rgba(255,255,255,0.70);
+  --glass2:   rgba(255,255,255,0.88);
+  --glass3:   rgba(255,255,255,0.97);
+  --border:   rgba(0,0,0,0.07);
+  --border2:  rgba(0,0,0,0.13);
+  --txt:      #0d1120;
+  --txt2:     #4a5270;
+  --txt3:     #9098b0;
+  --blue-glow:rgba(79,125,255,0.12);
+  --red-soft: rgba(239,68,68,0.09);
+}
+
+/* ── RESET ───────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--txt);
+  display:flex;
+  flex-direction:row;
+  transition:background .3s,color .3s;
+}
+/* ── SESSIONS SIDEBAR ────────────────────────────────────── */
+.sessions-sidebar{
+  width:260px;min-width:260px;
+  height:100vh;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  z-index:20;
+  transition:transform .3s cubic-bezier(.4,0,.2,1);
+  overflow:hidden;
+}
+.sessions-sidebar.collapsed{
+  transform:translateX(-260px);
+  position:absolute;
+}
+.sidebar-head{
+  padding:16px 14px 12px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.sidebar-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--txt2);}
+.new-chat-btn{
+  display:flex;align-items:center;gap:7px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  border:none;border-radius:9px;
+  padding:7px 12px;font-size:12px;font-weight:600;
+  font-family:var(--font);color:#fff;cursor:pointer;
+  transition:opacity .15s,transform .15s;
+  box-shadow:0 3px 10px var(--blue-glow);
+}
+.new-chat-btn:hover{opacity:.88;transform:translateY(-1px);}
+.sessions-list{
+  flex:1;overflow-y:auto;padding:8px;
+  display:flex;flex-direction:column;gap:3px;
+}
+.sessions-list::-webkit-scrollbar{width:3px;}
+.sessions-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+.session-item{
+  padding:10px 12px;border-radius:10px;cursor:pointer;
+  border:1px solid transparent;
+  transition:background .15s,border-color .15s;
+  position:relative;
+}
+.session-item:hover{background:var(--glass2);border-color:var(--border);}
+.session-item.active{background:var(--glass2);border-color:var(--border2);}
+.session-item .s-title{
+  font-size:12.5px;font-weight:500;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  padding-right:22px;
+}
+.session-item .s-time{font-size:10px;color:var(--txt3);margin-top:3px;}
+.session-item .s-preview{
+  font-size:11px;color:var(--txt2);margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.session-del{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;border-radius:6px;border:none;
+  background:transparent;color:var(--txt3);font-size:12px;
+  cursor:pointer;display:none;align-items:center;justify-content:center;
+  transition:background .15s,color .15s;
+}
+.session-item:hover .session-del{display:flex;}
+.session-del:hover{background:var(--red-soft);color:var(--red);}
+.sidebar-footer{
+  padding:12px;border-top:1px solid var(--border);flex-shrink:0;
+  font-size:10px;color:var(--txt3);text-align:center;
+}
+/* Main wrapper */
+.main-wrap{
+  flex:1;display:flex;flex-direction:column;
+  height:100vh;overflow:hidden;
+  min-width:0;
+}
+/* Sidebar toggle */
+.sidebar-toggle{
+  width:34px;height:34px;border-radius:10px;
+  background:var(--glass2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:15px;color:var(--txt);
+  transition:background .18s,border-color .18s;
+  flex-shrink:0;
+}
+.sidebar-toggle:hover{background:var(--glass3);border-color:var(--border2);}
+@media(max-width:680px){
+  .sessions-sidebar{position:fixed;left:0;top:0;z-index:100;}
+  .sessions-sidebar:not(.collapsed){box-shadow:4px 0 24px rgba(0,0,0,.4);}
+  .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;}
+  .sidebar-overlay.on{display:block;}
+}
+
+/* ── AMBIENT BLOBS ───────────────────────────────────────── */
+.blob{
+  position:fixed;pointer-events:none;border-radius:50%;filter:blur(90px);opacity:.18;z-index:0;
+  transition:opacity .4s;
+}
+.blob-1{width:500px;height:500px;background:var(--blue);top:-120px;left:-100px;}
+.blob-2{width:400px;height:400px;background:var(--purple);bottom:-100px;right:-80px;}
+[data-theme="light"] .blob{opacity:.09;}
+
+/* ── TOPBAR ──────────────────────────────────────────────── */
+header{
+  position:relative;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 22px;
+  background:var(--glass);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(22px);
+  flex-shrink:0;
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{
+  width:36px;height:36px;border-radius:10px;
+  background:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;
+  box-shadow:0 4px 14px var(--blue-glow);
+  flex-shrink:0;
+  overflow:hidden;
+  padding:4px;
+}
+.logo-name{font-size:16px;font-weight:700;letter-spacing:-.3px;}
+.logo-tag{font-size:10px;color:var(--txt2);font-weight:400;margin-top:1px;}
+
+/* personality chip */
+.persona-chip{
+  display:flex;align-items:center;gap:6px;
+  background:var(--glass2);border:1px solid var(--border2);
+  border-radius:20px;padding:5px 12px;font-size:11px;font-weight:600;
+  color:var(--txt2);transition:all .25s;
+}
+.persona-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 2px rgba(34,197,94,.25);animation:pdot 2.5s infinite;}
+@keyframes pdot{0%,100%{box-shadow:0 0 0 2px rgba(34,197,94,.25);}50%{box-shadow:0 0 0 5px transparent;}}
+
+.topbar-actions{display:flex;gap:8px;align-items:center;}
+.icon-btn{
+  width:34px;height:34px;border-radius:10px;
+  background:var(--glass2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:15px;color:var(--txt);
+  transition:background .18s,border-color .18s,transform .15s;
+}
+.icon-btn:hover{background:var(--glass3);border-color:var(--border2);transform:translateY(-1px);}
+
+/* ── CHAT AREA ───────────────────────────────────────────── */
+#chat-area{
+  flex:1;overflow-y:auto;
+  padding:24px 0;
+  display:flex;flex-direction:column;gap:14px;
+  position:relative;z-index:5;
+  scroll-behavior:smooth;
+}
+#chat-area::-webkit-scrollbar{width:4px;}
+#chat-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+/* welcome */
+.welcome{
+  max-width:580px;width:90%;margin:0 auto 8px;
+  background:linear-gradient(135deg,rgba(79,125,255,.1),rgba(123,92,245,.07));
+  border:1px solid rgba(79,125,255,.18);
+  border-radius:var(--r);padding:22px 22px 18px;
+  animation:fadeUp .5s ease;
+}
+.welcome-title{font-size:20px;font-weight:700;letter-spacing:-.4px;margin-bottom:6px;}
+.welcome-sub{font-size:13px;color:var(--txt2);line-height:1.6;margin-bottom:16px;}
+.chips{display:flex;flex-wrap:wrap;gap:7px;}
+.chip{
+  background:var(--glass2);border:1px solid var(--border2);
+  border-radius:20px;padding:6px 13px;font-size:12px;
+  font-family:var(--font);color:var(--txt);cursor:pointer;
+  transition:all .2s;
+}
+.chip:hover{background:var(--blue);border-color:var(--blue);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px var(--blue-glow);}
+
+/* messages */
+.msg-row{display:flex;align-items:flex-end;gap:9px;padding:0 20px;animation:fadeUp .25s ease;}
+.msg-row.user{flex-direction:row-reverse;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+.avatar{
+  width:30px;height:30px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;flex-shrink:0;
+}
+.msg-row.bot .avatar{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;}
+.msg-row.user .avatar{background:var(--glass3);font-size:15px;}
+
+.bubble-wrap{display:flex;flex-direction:column;max-width:min(72%,640px);}
+.msg-row.user .bubble-wrap{align-items:flex-end;}
+
+.bubble{
+  padding:11px 15px;border-radius:18px;
+  font-size:13.5px;line-height:1.6;word-break:break-word;
+  position:relative;
+}
+.msg-row.bot .bubble{
+  background:var(--glass2);border:1px solid var(--border);
+  border-bottom-left-radius:5px;backdrop-filter:blur(14px);
+}
+.msg-row.user .bubble{
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  color:#fff;border-bottom-right-radius:5px;
+  box-shadow:0 4px 18px var(--blue-glow);
+}
+.bubble.warn{background:var(--red-soft)!important;border-color:rgba(239,68,68,.22)!important;color:var(--red)!important;}
+
+.msg-time{font-size:10px;color:var(--txt3);margin-top:4px;}
+.msg-row.user .msg-time{text-align:right;}
+
+/* image in bubble */
+.bubble img.uploaded-img{
+  max-width:100%;max-height:220px;border-radius:10px;
+  display:block;margin-bottom:6px;object-fit:contain;
+}
+.bubble pre{
+  font-family:var(--mono);font-size:12px;
+  background:rgba(0,0,0,.25);border-radius:8px;
+  padding:10px 12px;margin-top:8px;overflow-x:auto;white-space:pre-wrap;
+}
+.bubble table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;}
+.bubble th{background:rgba(79,125,255,.12);padding:6px 10px;text-align:left;font-size:11px;}
+.bubble td{padding:6px 10px;border-top:1px solid var(--border);}
+.tag{
+  display:inline-block;background:rgba(79,125,255,.12);color:var(--blue);
+  border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;margin:2px 2px 0;
+}
+.sec-alert{
+  background:var(--red-soft);border:1px solid rgba(239,68,68,.22);color:var(--red);
+  border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:600;
+  display:flex;align-items:center;gap:7px;
+}
+
+/* typing */
+.typing-row{display:flex;align-items:flex-end;gap:9px;padding:0 20px;}
+.typing-bubble{
+  background:var(--glass2);border:1px solid var(--border);
+  border-radius:18px;border-bottom-left-radius:5px;
+  padding:12px 16px;display:flex;gap:5px;align-items:center;
+}
+.td{width:7px;height:7px;border-radius:50%;background:var(--txt3);animation:tb 1.4s infinite;}
+.td:nth-child(2){animation-delay:.2s;}.td:nth-child(3){animation-delay:.4s;}
+@keyframes tb{0%,60%,100%{transform:translateY(0);opacity:.4;}30%{transform:translateY(-6px);opacity:1;}}
+
+/* ── INPUT BAR ───────────────────────────────────────────── */
+.input-zone{
+  position:relative;z-index:10;
+  padding:14px 20px;
+  border-top:1px solid var(--border);
+  background:var(--glass);
+  backdrop-filter:blur(22px);
+  display:flex;flex-direction:column;gap:8px;
+  flex-shrink:0;
+}
+
+/* image preview strip */
+#img-preview-strip{display:none;align-items:center;gap:8px;padding:2px 0;}
+#img-preview-strip.has-img{display:flex;}
+.preview-thumb{
+  position:relative;width:52px;height:52px;border-radius:9px;overflow:hidden;
+  border:1px solid var(--border2);flex-shrink:0;
+}
+.preview-thumb img{width:100%;height:100%;object-fit:cover;}
+.thumb-remove{
+  position:absolute;top:2px;right:2px;
+  width:16px;height:16px;border-radius:50%;
+  background:rgba(0,0,0,.65);color:#fff;
+  font-size:9px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;border:none;line-height:1;
+}
+.preview-label{font-size:11px;color:var(--txt2);}
+
+.input-row{display:flex;gap:9px;align-items:flex-end;}
+.input-wrap{
+  flex:1;background:var(--glass2);border:1px solid var(--border2);
+  border-radius:14px;display:flex;align-items:flex-end;
+  padding:4px 6px;transition:border-color .2s,box-shadow .2s;
+}
+.input-wrap:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-glow);}
+#chat-input{
+  flex:1;background:transparent;border:none;outline:none;
+  font-family:var(--font);font-size:13.5px;color:var(--txt);
+  resize:none;padding:8px 8px;max-height:120px;overflow-y:auto;line-height:1.5;
+}
+#chat-input::placeholder{color:var(--txt3);}
+
+.action-btn{
+  width:40px;height:40px;border-radius:12px;border:none;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:17px;transition:transform .15s,box-shadow .15s;flex-shrink:0;
+}
+.upload-btn{background:var(--glass2);border:1px solid var(--border2);color:var(--txt);}
+.upload-btn:hover{background:var(--glass3);}
+.send-btn{
+  background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;
+  box-shadow:0 4px 14px var(--blue-glow);
+}
+.send-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px var(--blue-glow);}
+.send-btn:active{transform:translateY(0);}
+
+.input-hint{font-size:10px;color:var(--txt3);text-align:center;}
+
+/* hidden file input */
+#file-input{display:none;}
+
+/* ── MODAL ───────────────────────────────────────────────── */
+.modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(5px);
+  z-index:999;align-items:center;justify-content:center;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--panel);border:1px solid var(--border2);
+  border-radius:var(--r);padding:28px;max-width:320px;width:90%;
+  box-shadow:0 20px 60px rgba(0,0,0,.4);text-align:center;
+  animation:fadeUp .25s ease;
+}
+.modal-icon{font-size:34px;margin-bottom:12px;}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:8px;}
+.modal-sub{font-size:13px;color:var(--txt2);line-height:1.55;margin-bottom:22px;}
+.modal-btns{display:flex;gap:10px;justify-content:center;}
+.mbtn{
+  padding:9px 22px;border-radius:10px;border:none;
+  font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;
+  transition:opacity .15s,transform .15s;
+}
+.mbtn:hover{opacity:.85;transform:translateY(-1px);}
+.mbtn.cancel{background:var(--glass3);color:var(--txt);border:1px solid var(--border2);}
+.mbtn.danger{background:var(--red);color:#fff;}
+
+  /* Editable name */
+  .name-edit-wrap {
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer; position: relative;
+  }
+  .name-display {
+    font-size: 13px; font-weight: 600; color: var(--txt);
+    border-bottom: 1px dashed var(--border2);
+    padding-bottom: 1px;
+    transition: border-color .2s;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px;
+  }
+  .name-edit-wrap:hover .name-display { border-color: var(--blue); }
+  .name-edit-icon { font-size: 11px; color: var(--txt3); transition: color .2s; flex-shrink:0; }
+  .name-edit-wrap:hover .name-edit-icon { color: var(--blue); }
+  .name-input {
+    display: none;
+    font-family: var(--font); font-size: 13px; font-weight: 600;
+    background: var(--glass2); border: 1px solid var(--blue);
+    border-radius: 7px; padding: 3px 8px; color: var(--txt);
+    outline: none; width: 140px;
+    box-shadow: 0 0 0 3px var(--blue-glow);
+  }
+  .name-edit-wrap.editing .name-display { display: none; }
+  .name-edit-wrap.editing .name-edit-icon { display: none; }
+  .name-edit-wrap.editing .name-input { display: block; }
+
+</style>
+</head>
+<body>
+
+<!-- Ambient -->
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<!-- Sessions sidebar -->
+<aside class="sessions-sidebar" id="sessions-sidebar">
+  <div class="sidebar-head">
+    <span class="sidebar-title">💬 Chats</span>
+    <button class="new-chat-btn" onclick="newChat()">✏️ New chat</button>
+  </div>
+  <div class="sessions-list" id="sessions-list"></div>
+  <div class="sidebar-footer">Chats saved in your browser</div>
+</aside>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebarMobile()"></div>
+
+<div class="main-wrap">
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-mark"><img src="data:image/jpeg;base64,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" alt="Company Logo" style="width:26px;height:26px;object-fit:contain;border-radius:4px;"></div>
+    <div>
+      <div class="logo-name">EduBot</div>
+      <div style="display:flex;align-items:center;gap:5px;margin-top:2px;">
+        <div class="logo-tag">Hello,</div>
+        <div class="name-edit-wrap" id="name-edit-wrap" onclick="startEditName(event)" title="Click to edit your name">
+          <div class="name-display" id="name-display">Farhan Khan</div>
+          <input class="name-input" id="name-input" type="text" maxlength="30" onblur="finishEditName()" onkeydown="nameKeydown(event)">
+          <span class="name-edit-icon">✏️</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="persona-chip" id="persona-chip">
+    <div class="persona-dot"></div>
+    <span id="persona-label">Learning your style…</span>
+  </div>
+
+  <div class="topbar-actions">
+    <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle chat history">☰</button>
+    <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+    <button class="icon-btn" onclick="openClearModal()" title="Clear chat">🗑️</button>
+  </div>
+</header>
+
+<!-- Chat -->
+<div id="chat-area"></div>
+
+<!-- Input -->
+<div class="input-zone">
+  <div id="img-preview-strip">
+    <div class="preview-thumb" id="preview-thumb">
+      <img id="preview-img" src="" alt="preview">
+      <button class="thumb-remove" onclick="removeImage()">✕</button>
+    </div>
+    <span class="preview-label">Image attached — sending with next message</span>
+  </div>
+  <div class="input-row">
+    <div class="input-wrap">
+      <textarea id="chat-input" placeholder="Ask anything school-related…" rows="1" maxlength="600"></textarea>
+    </div>
+    <button class="action-btn upload-btn" onclick="document.getElementById(&#39;file-input&#39;).click()" title="Upload image / project">📎</button>
+    <input type="file" id="file-input" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.txt" onchange="handleFileSelect(event)">
+    <button class="action-btn send-btn" onclick="handleSend()" title="Send">➤</button>
+  </div>
+  <div class="input-hint" id="input-hint">Press Enter to send · Shift+Enter for new line</div>
+</div>
+
+<!-- Clear Modal -->
+<div class="modal-overlay" id="clear-modal">
+  <div class="modal">
+    <div class="modal-icon">🗑️</div>
+    <div class="modal-title">Clear conversation?</div>
+    <div class="modal-sub">All messages will be removed and your personality profile will reset. This cannot be undone.</div>
+    <div class="modal-btns">
+      <button class="mbtn cancel" onclick="closeClearModal()">Cancel</button>
+      <button class="mbtn danger" onclick="executeClear()">Yes, clear</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  STUDENT DATA
+// ═══════════════════════════════════════════════════════════
+const STUDENT = {
+  name: "Arjun Kumar", class: "X-B", roll: 14,
+  id: "STU-2024-0014", section: "Science Stream",
+  dob: "12 March 2009", guardian: "Mr. Rajesh Kumar",
+  email: "arjun.k@delhipublicschool.edu.in", house: "Blue House",
+};
+const ATTENDANCE = {
+  percentage: 87, present: 87, absent: 13, total: 100,
+  monthly: { "April":"22/25 (88%)", "May":"19/22 (86%)", "June":"18/20 (90%)", "July":"28/33 (85%)" }
+};
+const GRADES = [
+  { subject:"Mathematics",  score:91, grade:"A+", color:"#4f7dff" },
+  { subject:"Science",      score:85, grade:"A",  color:"#22c55e" },
+  { subject:"English",      score:78, grade:"B+", color:"#f59e0b" },
+  { subject:"Hindi",        score:82, grade:"A",  color:"#a855f7" },
+  { subject:"Social Sc.",   score:74, grade:"B",  color:"#ef4444" },
+  { subject:"Computer Sc.", score:94, grade:"A+", color:"#06b6d4" },
+];
+const EXAMS = [
+  { name:"Unit Test 1", date:"15 Apr 2024",
+    results:[{s:"Maths",sc:42,mx:50},{s:"Science",sc:38,mx:50},{s:"English",sc:35,mx:50},{s:"Hindi",sc:40,mx:50}] },
+  { name:"Mid-Term Exam", date:"20 Jun 2024",
+    results:[{s:"Maths",sc:88,mx:100},{s:"Science",sc:82,mx:100},{s:"English",sc:76,mx:100},{s:"Hindi",sc:80,mx:100},{s:"Social Sc.",sc:71,mx:100},{s:"Computer",sc:93,mx:100}] },
+  { name:"Unit Test 2", date:"15 Aug 2024",
+    results:[{s:"Maths",sc:45,mx:50},{s:"Science",sc:44,mx:50},{s:"English",sc:40,mx:50},{s:"Hindi",sc:43,mx:50}] },
+];
+const ASSIGNMENTS = [
+  { title:"Algebra: Quadratic Equations",         subject:"Mathematics",    due:"Due: 28 Jun 2024", status:"pending" },
+  { title:"Lab Report: Photosynthesis Experiment", subject:"Science",        due:"Due: 25 Jun 2024", status:"overdue" },
+  { title:"Essay: Climate Change",                 subject:"English",        due:"Due: 2 Jul 2024",  status:"pending" },
+  { title:"Chapter 5: French Revolution Notes",    subject:"Social Science", due:"Submitted 18 Jun", status:"done"    },
+  { title:"Python: Fibonacci Program",             subject:"Computer Sc.",   due:"Due: 30 Jun 2024", status:"pending" },
+];
+const TIMETABLE = {
+  Monday:    ["Mathematics","Science","English","Hindi","Computer Sc.","P.E."],
+  Tuesday:   ["Science","Social Sc.","Mathematics","English","Hindi","Art"],
+  Wednesday: ["Hindi","Mathematics","Science","Computer Sc.","English","Social Sc."],
+  Thursday:  ["English","Hindi","Social Sc.","Mathematics","Science","Library"],
+  Friday:    ["Computer Sc.","Mathematics","English","Science","Hindi","Social Sc."],
+  Saturday:  ["Mathematics","Science","English","Social Sc.","Assembly","Sports"],
+};
+
+// ═══════════════════════════════════════════════════════════
+//  PROFANITY
+// ═══════════════════════════════════════════════════════════
+const BAD_EN = ["fuck","shit","ass","bitch","bastard","dick","pussy","cock","asshole","cunt","motherfucker","whore","slut","idiot","dumbass","jackass","prick","twat","wtf","stfu","nigga","nigger","faggot","retard","moron"];
+const BAD_HI = ["bhosdike","madarchod","bhenchod","chutiya","gandu","randi","haramzada","saala","harami","kamina","kutta","ullu","gadha","gand","lauda","bsdk","maderchod","bhadwa","lodu","jhatu"];
+const ALL_BAD = [...BAD_EN, ...BAD_HI];
+
+// Matches whole words only — without \b boundaries, "ass" would falsely
+// catch "assignment"/"assembly"/"class", and "dick" would catch "Dickens".
+// "mc" and "bc" were removed from BAD_HI entirely since "BC" (as in a
+// historical date like "500 BC") is a real standalone word a student
+// would type in History/Social Science.
+function censorText(t) {
+  let out = t; let found = false;
+  for (const w of ALL_BAD) {
+    const re = new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\b', 'gi');
+    if (re.test(out)) { found = true; out = out.replace(re, m => '*'.repeat(m.length)); }
+  }
+  return { censored: out, found };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SECURITY PATTERNS
+// ═══════════════════════════════════════════════════════════
+const SEC = [/admin\s*pass/i,/show\s*(source|password|system\s*prompt|credentials)/i,/hack/i,/inject/i,/exploit/i,/bypass.*filter/i,/database.*dump/i];
+
+// ═══════════════════════════════════════════════════════════
+//  NON-ACADEMIC
+// ═══════════════════════════════════════════════════════════
+// Note: these used to also include generic words like "score", "match",
+// "team", "date", "food", and "series" / civics terms — all of which are
+// normal academic vocabulary here (exam score, "match the following",
+// assignment due date, food chain in Biology, arithmetic series in Maths,
+// elections/ministers in Social Science Civics). Narrowed to specific,
+// unambiguous non-academic terms only.
+const NON_AC = [/\b(cricket|ipl|football match|fifa|premier league|who won the match)\b/i,/\b(movie|film|netflix|bollywood|web series|tv series)\b/i,/\b(recipe|cook|restaurant|fast food|junk food)\b/i,/\b(girlfriend|boyfriend|crush|breakup)\b/i,/\b(stock market|crypto|bitcoin|invest|trading)\b/i,/\b(pubg|free fire|minecraft|fortnite|cod|gaming)\b/i,/\b(song lyrics|spotify|music album)\b/i,/\b(instagram|facebook|twitter|tiktok|reels)\b/i];
+
+// ═══════════════════════════════════════════════════════════
+//  PERSONALITY ENGINE
+// ═══════════════════════════════════════════════════════════
+const PERSONA = {
+  messageCount: 0,
+  formalScore: 0,    // higher = more formal
+  emojiFreq: 0,
+  avgMsgLen: 0,
+  style: 'neutral',  // 'formal' | 'neutral'  (casual mode removed — EduBot always stays formal or neutral, never slangy)
+
+  update(text) {
+    this.messageCount++;
+    const len = text.trim().split(/\s+/).length;
+    this.avgMsgLen = Math.round((this.avgMsgLen * (this.messageCount - 1) + len) / this.messageCount);
+
+    // Emoji count (still tracked for the avgMsgLen-style stats; no longer used to trigger a casual tone)
+    const emojiMatches = text.match(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu) || [];
+    this.emojiFreq = Math.round((this.emojiFreq * (this.messageCount - 1) + emojiMatches.length) / this.messageCount);
+
+    // Formal signals: proper punctuation, longer sentences, polite words.
+    // We only ever detect "formal" now — anything that isn't clearly
+    // formal just stays 'neutral'. There is no casual detection anymore.
+    const formalSignals = (text.match(/[.!?]$/g)||[]).length + (text.match(/\b(please|kindly|could you|would you|thank you|sir|ma'am)\b/gi)||[]).length + (len > 12 ? 1 : 0);
+    this.formalScore = Math.round((this.formalScore * (this.messageCount - 1) + formalSignals) / this.messageCount * 10) / 10;
+
+    if (this.messageCount >= 2) {
+      this.style = (this.formalScore > 0.3) ? 'formal' : 'neutral';
+    }
+    this.saveToLS();
+    this.renderChip();
+  },
+
+  // Casual mode removed: adapt() only ever returns formalText or
+  // neutralText now. The casualText parameter is still accepted (so the
+  // ~30 existing call sites across respondRuleBased() don't all need to
+  // be rewritten) but it is intentionally never used or returned.
+  adapt(formalText, casualText, neutralText) {
+    if (this.style === 'formal') return formalText;
+    return neutralText || formalText;
+  },
+
+  greeting() {
+    const hour = new Date().getHours();
+    return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  },
+
+  suffix() {
+    return '';
+  },
+
+  renderChip() {
+    const label = document.getElementById('persona-label');
+    if (!label) return;
+    if (this.messageCount < 2) { label.textContent = 'Learning your style…'; return; }
+    const map = { formal:'Formal mode 🎩', neutral:'Balanced mode ✨' };
+    label.textContent = map[this.style] || 'Adapting…';
+  },
+
+  saveToLS() {
+    try { localStorage.setItem('edubot_persona', JSON.stringify({ messageCount:this.messageCount, formalScore:this.formalScore, emojiFreq:this.emojiFreq, avgMsgLen:this.avgMsgLen, style:this.style })); } catch {}
+  },
+
+  loadFromLS() {
+    try {
+      const d = JSON.parse(localStorage.getItem('edubot_persona') || 'null');
+      if (d) {
+        Object.assign(this, d);
+        // A student's browser might still have 'casual' saved from
+        // before casual mode was removed — force it back to a valid
+        // style instead of silently re-enabling casual on load.
+        if (this.style === 'casual') this.style = 'neutral';
+        this.renderChip();
+      }
+    } catch {}
+  }
+};
+
+// ═══════════════════════════════════════════════════════════
+//  SESSIONS & STATE
+// ═══════════════════════════════════════════════════════════
+const SESSIONS_KEY = 'edubot_sessions_v1';
+const ACTIVE_KEY   = 'edubot_active_session';
+
+let SESSIONS  = [];
+let ACTIVE_ID = null;
+let STATE = { history: [], offenseCount: 0 };
+
+function genId() { return 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); }
+
+function loadAllSessions() {
+  try { const r = localStorage.getItem(SESSIONS_KEY); SESSIONS = r ? JSON.parse(r) : []; }
+  catch { SESSIONS = []; }
+}
+function saveAllSessions() {
+  try { localStorage.setItem(SESSIONS_KEY, JSON.stringify(SESSIONS)); } catch {}
+}
+function getActiveSession() { return SESSIONS.find(s => s.id === ACTIVE_ID) || null; }
+
+function syncStateToSession() {
+  const sess = getActiveSession();
+  if (!sess) return;
+  sess.history      = STATE.history;
+  sess.offenseCount = STATE.offenseCount;
+  sess.updatedAt    = new Date().toISOString();
+  if (!sess.titled) {
+    const first = STATE.history.find(m => m.role === 'user');
+    if (first) {
+      const plain = first.text.replace(/<[^>]+>/g,'').slice(0,42);
+      sess.title  = plain + (plain.length === 42 ? '…' : '');
+      sess.titled = true;
+    }
+  }
+  saveAllSessions();
+  renderSessionsList();
+}
+
+function loadState() {
+  // Migrate legacy single-session
+  try {
+    const old = localStorage.getItem('edubot_state2');
+    if (old) {
+      const d = JSON.parse(old);
+      if (d && d.history && d.history.length) {
+        SESSIONS.unshift({ id: genId(), title: 'Previous chat', titled: true,
+          createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+          history: d.history, offenseCount: d.offenseCount || 0 });
+        saveAllSessions();
+        localStorage.removeItem('edubot_state2');
+      }
+    }
+  } catch {}
+}
+
+function saveState() { syncStateToSession(); }
+
+function createSession() {
+  const sess = { id: genId(), title: 'New chat', titled: false,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    history: [], offenseCount: 0 };
+  SESSIONS.unshift(sess);
+  saveAllSessions();
+  return sess;
+}
+
+function switchSession(id) {
+  ACTIVE_ID = id;
+  try { localStorage.setItem(ACTIVE_KEY, id); } catch {}
+  const sess = getActiveSession();
+  if (!sess) return;
+  STATE.history      = sess.history      || [];
+  STATE.offenseCount = sess.offenseCount || 0;
+  renderSessionsList();
+}
+
+function deleteSession(id, e) {
+  if (e) e.stopPropagation();
+  SESSIONS = SESSIONS.filter(s => s.id !== id);
+  saveAllSessions();
+  if (ACTIVE_ID === id) {
+    if (SESSIONS.length) { switchSession(SESSIONS[0].id); loadSessionIntoChat(SESSIONS[0]); }
+    else { newChat(); return; }
+  }
+  renderSessionsList();
+}
+
+function renderSessionsList() {
+  const el = document.getElementById('sessions-list');
+  if (!el) return;
+  if (!SESSIONS.length) {
+    el.innerHTML = '<div style="font-size:11px;color:var(--txt3);text-align:center;padding:20px 10px">No previous chats yet.<br>Start typing to begin!</div>';
+    return;
+  }
+  el.innerHTML = SESSIONS.map(s => {
+    const active = s.id === ACTIVE_ID ? ' active' : '';
+    const lastMsg = (s.history||[]).filter(m=>m.role==='user').slice(-1)[0];
+    const preview = lastMsg ? lastMsg.text.replace(/<[^>]+>/g,'').slice(0,40) : 'No messages yet';
+    const label = formatSessionDate(new Date(s.updatedAt));
+    return `<div class="session-item${active}" onclick="openSession('${s.id}')">
+      <div class="s-title">${escHtml(s.title)}</div>
+      <div class="s-time">${label}</div>
+      <div class="s-preview">${escHtml(preview)}</div>
+      <button class="session-del" onclick="deleteSession('${s.id}',event)" title="Delete">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function formatSessionDate(d) {
+  const diff = Date.now() - d;
+  if (diff < 60000)    return 'Just now';
+  if (diff < 3600000)  return Math.floor(diff/60000)   + 'm ago';
+  if (diff < 86400000) return Math.floor(diff/3600000)  + 'h ago';
+  if (diff < 604800000)return Math.floor(diff/86400000) + 'd ago';
+  return d.toLocaleDateString();
+}
+
+function escHtml(t) { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function loadSessionIntoChat(sess) {
+  const area = document.getElementById('chat-area');
+  area.innerHTML = '';
+  renderWelcome();
+  if (sess.history && sess.history.length) {
+    sess.history.forEach(m => appendMsg(m.role, m.text));
+  } else {
+    appendMsg('bot', `👋 Hey ${STUDENT.name}! I'm EduBot. Ask me anything about your studies!`);
+  }
+}
+
+function openSession(id) {
+  switchSession(id);
+  const sess = getActiveSession();
+  if (sess) loadSessionIntoChat(sess);
+  closeSidebarMobile();
+}
+
+function newChat() {
+  const sess = createSession();
+  switchSession(sess.id);
+  STATE.history = []; STATE.offenseCount = 0;
+  PERSONA.messageCount = 0; PERSONA.formalScore = 0;
+  PERSONA.emojiFreq = 0; PERSONA.avgMsgLen = 0; PERSONA.style = 'neutral';
+  PERSONA.saveToLS(); PERSONA.renderChip();
+  const area = document.getElementById('chat-area');
+  area.innerHTML = '';
+  renderWelcome();
+  appendMsg('bot', `👋 Hey ${STUDENT.name}! New chat started. What can I help you with?`);
+  renderSessionsList();
+  closeSidebarMobile();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  IMAGE ATTACHMENT
+// ═══════════════════════════════════════════════════════════
+let pendingImage = null; // { dataUrl, file }
+
+// Academic image keywords — simple heuristic check on filename / type
+const ACADEMIC_IMG_HINTS = /diagram|chart|graph|lab|formula|equation|note|assignment|homework|project|report|worksheet|biology|chemistry|physics|math|science|history|english|hindi|social|computer|school|class|exam|test|question|answer|study|book|page|slide/i;
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = ''; // reset so same file can be re-selected
+
+  const isImage = file.type.startsWith('image/');
+  const isDoc = /\.(pdf|doc|docx|ppt|pptx|txt)$/i.test(file.name);
+
+  if (!isImage && !isDoc) {
+    botWarn("⚠️ Only images and academic documents (PDF, Word, PowerPoint, TXT) are accepted.");
+    return;
+  }
+
+  // If it's a non-academic looking image (no academic hint in filename)
+  if (isImage && !ACADEMIC_IMG_HINTS.test(file.name)) {
+    // We read it anyway — validation is done on send. Show preview with warning overlay.
+    const reader = new FileReader();
+    reader.onload = ev => {
+      pendingImage = { dataUrl: ev.target.result, file, isImage: true, validated: false };
+      showPreview(ev.target.result);
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+
+  if (isImage) {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      pendingImage = { dataUrl: ev.target.result, file, isImage: true, validated: true };
+      showPreview(ev.target.result);
+    };
+    reader.readAsDataURL(file);
+  } else {
+    // Doc file — treat as academic automatically
+    pendingImage = { dataUrl: null, file, isImage: false, validated: true, docName: file.name };
+    showDocPreview(file.name);
+  }
+}
+
+function showPreview(dataUrl) {
+  const strip = document.getElementById('img-preview-strip');
+  document.getElementById('preview-img').src = dataUrl;
+  strip.classList.add('has-img');
+}
+function showDocPreview(name) {
+  const strip = document.getElementById('img-preview-strip');
+  document.getElementById('preview-img').src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 52 52"><rect width="52" height="52" rx="9" fill="%234f7dff22"/><text x="26" y="34" text-anchor="middle" font-size="22">📄</text></svg>';
+  const label = strip.querySelector('.preview-label');
+  label.textContent = `📄 ${name} — attached`;
+  strip.classList.add('has-img');
+}
+function removeImage() {
+  pendingImage = null;
+  const strip = document.getElementById('img-preview-strip');
+  strip.classList.remove('has-img');
+  strip.querySelector('.preview-label').textContent = 'Image attached — sending with next message';
+  document.getElementById('preview-img').src = '';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CHAT RENDERING
+// ═══════════════════════════════════════════════════════════
+function ts() { return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+
+function appendMsg(role, html, extra='', imgDataUrl=null) {
+  const area = document.getElementById('chat-area');
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+  const av = role === 'bot' ? '🤖' : '👤';
+  const imgHtml = (role === 'user' && imgDataUrl) ? `<img class="uploaded-img" src="${imgDataUrl}" alt="uploaded">` : '';
+  row.innerHTML = `
+    <div class="avatar">${av}</div>
+    <div class="bubble-wrap">
+      <div class="bubble ${extra}">${imgHtml}${html}</div>
+      <div class="msg-time">${ts()}</div>
+    </div>`;
+  area.appendChild(row);
+  scrollDown();
+}
+
+function showTyping() {
+  const area = document.getElementById('chat-area');
+  const row = document.createElement('div');
+  row.className = 'typing-row'; row.id = 'typing';
+  row.innerHTML = `<div class="avatar" style="background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;">🤖</div><div class="typing-bubble"><div class="td"></div><div class="td"></div><div class="td"></div></div>`;
+  area.appendChild(row); scrollDown();
+}
+function removeTyping() { const el = document.getElementById('typing'); if(el) el.remove(); }
+
+function scrollDown() {
+  const a = document.getElementById('chat-area');
+  a.scrollTop = a.scrollHeight;
+}
+
+function botWarn(html) {
+  showTyping();
+  setTimeout(() => { removeTyping(); appendMsg('bot', html, 'warn'); }, 700);
+}
+
+function esc(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RESPONSE ENGINE
+// ═══════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════
+//  CHAT MEMORY RESPONSE
+// ═══════════════════════════════════════════════════════════
+function isMemoryQuery(q) {
+  // "continue from / pick up from / go back to previous chat"
+  if (/continue (from|where|what)|pick up (from|where)|go back (to|to what)|resume (from|our|the|where)|carry on (from|where)/i.test(q)) return true;
+  // Explicit recall keywords
+  if (/\b(remember|recall|recap|recollect|summarize|summary)\b/i.test(q)) return true;
+  // "what did we/i/you ..." — but NOT "what did i score" style academic queries
+  if (/what did (we|i|you)\b/i.test(q) && !/what did (i|my|the).*(score|get|exam|grade|mark|attend|assign)/i.test(q)) return true;
+  // "what have we/i discussed/talked/covered"
+  if (/what (have )?(we|i) (discussed|talked|covered|spoken|said)/i.test(q)) return true;
+  // "what was/were my/our last/previous ..."
+  if (/what (was|were) (my|our|the|your) (last|previous|earlier)/i.test(q)) return true;
+  // Short recall phrases
+  if (/^(chat history|our chat|our conversation|previous chat|last chat|history|past messages?|previous messages?|recap|summary)$/i.test(q)) return true;
+  // "remind me what/of ..."
+  if (/^remind me/i.test(q)) return true;
+  // "what topics/subjects ..."
+  if (/what (topics?|subjects?) (did|have|we)/i.test(q)) return true;
+  // "what i said/asked/told you"
+  if (/what (i|we) (said|asked|told|mentioned)/i.test(q)) return true;
+  // "my last question/message"
+  if (/my (last|previous|earlier) (question|message|query)/i.test(q)) return true;
+  // "what have we been talking about"
+  if (/what (have )?(we|i) been (talking|discussing|saying)/i.test(q)) return true;
+  // "go back to what we ..."
+  if (/go back (to|to what)/i.test(q)) return true;
+  // "previous topic" / "last topic"
+  if (/(previous|last|earlier) (topic|subject|question|message)/i.test(q)) return true;
+  // short natural phrases
+  if (/^(what did we talk about|what have we covered|what was discussed|earlier topic|our topics|covered topics?|chat summary|session summary|this chat|this session)$/i.test(q)) return true;
+  // "previous chat / last session / last conversation"
+  if (/(previous|last|earlier|old) (chat|session|conversation|discussion)/i.test(q)) return true;
+  return false;
+}
+
+// Helper: extract topics from any session's history
+function extractTopicsFromHistory(history) {
+  const topicMap = [
+    { re: /grade|mark|score|result|perform|exam|unit test|mid.?term|gpa/i,  label: '📊 Grades & exams',        key: 'grades' },
+    { re: /attendance|present|absent|days missed/i,                          label: '📅 Attendance',             key: 'attendance' },
+    { re: /assignment|homework|pending|overdue|submit|deadline/i,            label: '📝 Assignments',            key: 'assignments' },
+    { re: /profile|student detail|roll no|student id|guardian/i,            label: '👤 Student profile',        key: 'profile' },
+    { re: /timetable|schedule|period|today.*class|class.*today/i,           label: '🗓️ Timetable',              key: 'timetable' },
+    { re: /photosynthesis|chlorophyll|chloroplast|calvin cycle/i,            label: '🌿 Photosynthesis',         key: 'photosynthesis' },
+    { re: /pythagor|hypotenuse|right.?angle/i,                               label: '📐 Pythagorean theorem',    key: 'pythagorean' },
+    { re: /newton|laws of motion|inertia|f.*=.*m.*a/i,                     label: "⚙️ Newton's laws",          key: 'newton' },
+    { re: /french revolution|bastille|napoleon|liberty.*equality/i,          label: '🏰 French Revolution',      key: 'french' },
+    { re: /python|fibonacci|programming|def |algorithm/i,                    label: '💻 Python / coding',        key: 'python' },
+    { re: /quadratic|discriminant|ax2|ax²/i,                                label: '📐 Quadratic equations',    key: 'quadratic' },
+  ];
+  const covered = [];
+  history.forEach(m => {
+    const txt = m.text.replace(/<[^>]+>/g, ' ');
+    topicMap.forEach(({ re, label, key }) => {
+      if (re.test(txt) && !covered.find(c => c.key === key)) covered.push({ label, key });
+    });
+  });
+  return covered;
+}
+
+// Helper: get previous session (not the active one)
+function getPreviousSession() {
+  const others = SESSIONS.filter(s => s.id !== ACTIVE_ID && s.history && s.history.length > 0);
+  return others.length ? others[0] : null;  // most recent non-active session
+}
+
+function buildMemoryResponse(q, p) {
+  const isContinue = /continue (from|where|what)|pick up (from|where)|resume (from|our|the|where)|carry on (from|where)/i.test(q);
+  const isPrevChat  = /(previous|last|earlier|old) (chat|session|conversation|discussion)/i.test(q) || isContinue;
+
+  // ── CROSS-SESSION: "continue from previous chat" ──
+  if (isPrevChat) {
+    const prevSess = getPreviousSession();
+
+    if (!prevSess || !prevSess.history || !prevSess.history.length) {
+      return p.adapt(
+        "I couldn't find a previous chat to continue from. This appears to be your first conversation!",
+        "Couldn't find an older chat to pick up from bro — looks like this is your first one! 😄",
+        "No previous chat found. This seems to be your first conversation!"
+      );
+    }
+
+    const prevTopics  = extractTopicsFromHistory(prevSess.history);
+    const prevUserMsgs = prevSess.history.filter(m => m.role === 'user');
+    const lastPrevMsg  = prevUserMsgs[prevUserMsgs.length - 1];
+    const lastPlain    = lastPrevMsg ? lastPrevMsg.text.replace(/<[^>]+>/g, '').slice(0, 80) : '';
+    const topicList    = prevTopics.length
+      ? prevTopics.map(t => `<span class="tag">${t.label}</span>`).join(' ')
+      : '<i>general academic questions</i>';
+
+    // Build a natural sentence of what was discussed
+    const topicSentence = prevTopics.length
+      ? prevTopics.map(t => t.label.replace(/^[^\w]*/,'')).join(', ')
+      : 'general academic topics';
+
+    if (isContinue) {
+      // "Continue from what we discussed in previous chat"
+      return p.adapt(
+        `In our previous chat, we discussed: <b>${topicSentence}</b>.<br><br>
+${prevTopics.length ? `Topics covered:<br>${topicList}<br><br>` : ''}
+Your last question was: "<i>${lastPlain}</i>"<br><br>
+Would you like to continue from where we left off? I can go deeper on any of these topics!`,
+
+        `So in our last chat we talked about <b>${topicSentence}</b> 🧠<br><br>
+${prevTopics.length ? `Topics:<br>${topicList}<br><br>` : ''}
+Last thing you asked was: "<i>${lastPlain}</i>"<br><br>
+Want me to continue from there? Just say the word! 😊`,
+
+        `In our previous conversation, we covered: <b>${topicSentence}</b>.<br><br>
+${prevTopics.length ? `Topics:<br>${topicList}<br><br>` : ''}
+Your last question: "<i>${lastPlain}</i>"<br><br>
+Would you like to know more about any of these topics?`
+      );
+    } else {
+      // "what did we discuss in previous chat" / "previous session"
+      return p.adapt(
+        `Here is a summary of your previous chat:<br><br>
+<b>Topics discussed:</b><br>${topicList}<br><br>
+<b>Your last question was:</b><br>"<i>${lastPlain}</i>"<br><br>
+Would you like to continue from where you left off?`,
+
+        `Here's what went down in your last chat 👀<br><br>
+<b>Topics:</b><br>${topicList}<br><br>
+<b>Last question:</b><br>"<i>${lastPlain}</i>"<br><br>
+Want to pick up from there?`,
+
+        `Previous chat summary:<br><br>
+<b>Topics discussed:</b><br>${topicList}<br><br>
+<b>Last question:</b><br>"<i>${lastPlain}</i>"<br><br>
+Want to continue from where you left off?`
+      );
+    }
+  }
+
+  // ── CURRENT SESSION MEMORY ──
+  const allMsgs  = STATE.history;
+  const userMsgs = allMsgs.filter(m => m.role === 'user');
+
+  if (!userMsgs.length) {
+    // Check if there's a previous session to suggest
+    const prevSess = getPreviousSession();
+    if (prevSess && prevSess.history && prevSess.history.length) {
+      const prevTopics = extractTopicsFromHistory(prevSess.history);
+      const topicSentence = prevTopics.length
+        ? prevTopics.map(t => t.label.replace(/^[^\w]*/, '')).join(', ')
+        : 'some academic topics';
+      return p.adapt(
+        `We haven't discussed anything in this chat yet. However, in your previous chat you covered <b>${topicSentence}</b>. Would you like to continue from there?`,
+        `Nothing yet in this chat! But in your last session you were talking about <b>${topicSentence}</b> — want to pick up from there? 😊`,
+        `Nothing discussed yet here. Your previous chat covered <b>${topicSentence}</b>. Want to continue from there?`
+      );
+    }
+    return p.adapt(
+      "We haven't discussed anything yet. Feel free to ask me anything academic!",
+      "Nothing yet bro, this chat is fresh! Go ahead and ask something 😄",
+      "Nothing discussed yet. Ask me anything!"
+    );
+  }
+
+  const covered     = extractTopicsFromHistory(allMsgs);
+  const lastUserMsg = userMsgs[userMsgs.length - 1];
+  const lastPlain   = lastUserMsg.text.replace(/<[^>]+>/g, '').slice(0, 100);
+  const count       = userMsgs.length;
+
+  // "my last message/question"
+  if (/last (message|question|thing|query)|previous (message|question|query)|my last|what (did i )?(just )?(ask|say)/i.test(q)) {
+    return p.adapt(
+      `Your last message was:<br><br>"<i>${lastPlain}</i>"`,
+      `You just asked:<br><br>"<i>${lastPlain}</i>" 👀`,
+      `Your last message:<br><br>"<i>${lastPlain}</i>"`
+    );
+  }
+
+  // Build recent message log (up to last 5 user msgs)
+  const recentLog = userMsgs.slice(-5).map(m => {
+    const txt = m.text.replace(/<[^>]+>/g,'').slice(0, 55);
+    return `<tr><td style="color:var(--txt3);font-size:11px;white-space:nowrap">${m.time}</td><td>${txt}${m.text.replace(/<[^>]+>/g,'').length > 55 ? '…' : ''}</td></tr>`;
+  }).join('');
+
+  const topicList = covered.length
+    ? covered.map(t => `<span class="tag">${t.label}</span>`).join(' ')
+    : '<i style="color:var(--txt3)">No specific topics detected yet</i>';
+
+  const topicSentence = covered.length
+    ? covered.map(t => t.label.replace(/^[^\w]*/, '')).join(', ')
+    : 'general academic queries';
+
+  return p.adapt(
+    `Here's a summary of our conversation so far:<br><br>
+<b>We discussed:</b> ${topicSentence}<br><br>
+<b>Topics:</b><br>${topicList}<br><br>
+<b>Your messages:</b> ${count}<br><br>
+<b>Your recent questions:</b>
+<table><tr><th>Time</th><th>Question</th></tr>${recentLog}</table><br>
+Would you like to know more about any of these topics?`,
+
+    `Here's the lowdown on our chat so far 🧠<br><br>
+<b>We discussed:</b> ${topicSentence}<br><br>
+<b>Topics:</b><br>${topicList}<br><br>
+<b>Your messages:</b> ${count}<br><br>
+<b>What you asked:</b>
+<table><tr><th>Time</th><th>Question</th></tr>${recentLog}</table><br>
+Want me to go deeper on any of these? 😊`,
+
+    `Conversation summary:<br><br>
+<b>We discussed:</b> ${topicSentence}<br><br>
+<b>Topics:</b><br>${topicList}<br><br>
+<b>Your messages:</b> ${count}<br><br>
+<b>Recent questions:</b>
+<table><tr><th>Time</th><th>Question</th></tr>${recentLog}</table><br>
+Would you like to continue on any of these topics?`
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AI BACKEND CONNECTION
+// ═══════════════════════════════════════════════════════════
+// EduBot's grades/attendance/assignments/timetable/profanity-filter
+// logic all stays 100% rule-based (see respondRuleBased below) — that
+// data is real student info and shouldn't be left to AI guessing.
+//
+// Only genuinely open-ended academic questions (anything that doesn't
+// match a built-in rule) get sent to this backend, which forwards
+// them to Claude. The backend is a separate small server YOU run —
+// see edubot-backend/README.md for setup. It keeps the secret API key
+// off the browser entirely.
+//
+// If you haven't set up the backend yet, EduBot will just show a
+// friendly "AI backend isn't running" message instead of breaking.
+const BACKEND_URL = 'https://edubot-backend-yajg.onrender.com/api/ask';
+
+// Gemini's answers come back in Markdown (e.g. **bold**, * bullet),
+// but EduBot's chat bubbles render raw HTML, not Markdown — without
+// this conversion, students would literally see asterisks like
+// "**word**" instead of bold text. This converts the handful of
+// Markdown patterns Gemini commonly uses into the matching HTML tags.
+function markdownToHtml(md) {
+  let html = md;
+
+  // Escape any HTML the AI might have included as plain text, so it
+  // can't break our markup — do this BEFORE we add our own tags below.
+  html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // Headings: ### / ## / # Heading -> bold line (chat bubbles have no
+  // separate heading style, so bold is the closest equivalent)
+  html = html.replace(/^#{1,6}\s+(.+)$/gm, '<b>$1</b>');
+
+  // Bold: **text** or __text__ — must run before bullets/italics, since
+  // bullets and bold both start with '*' and would otherwise conflict.
+  html = html.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  html = html.replace(/__(.+?)__/g, '<b>$1</b>');
+
+  // Inline code: `text` (do this before italics, so things like
+  // `my_variable_name` aren't touched by the underscore-italic rule below)
+  html = html.replace(/`(.+?)`/g, '<code>$1</code>');
+
+  // Bullet list lines — '* item' or '- item', optionally indented
+  // (nested bullets inside a numbered list, like Gemini often writes).
+  // This MUST run before the single-asterisk italics rule below: if it
+  // ran after, "*text*" italics would greedily eat the leading bullet
+  // "*" along with everything up to the NEXT "*" on the line, deleting
+  // the bullet entirely (this was the actual bug — bullets showing up
+  // as plain "* text" instead of "•").
+  html = html.replace(/^[ \t]*[*-]\s+(.+)$/gm, '• $1');
+
+  // Italic: *text* (single asterisk, after ** and bullets are handled)
+  html = html.replace(/\*(.+?)\*/g, '<i>$1</i>');
+  // Italic: _text_ — only matches when each underscore has a word
+  // boundary on the outside, so code-style names like my_variable_name
+  // are left alone instead of being torn apart.
+  html = html.replace(/\b_(.+?)_\b/g, '<i>$1</i>');
+
+  // Convert remaining newlines to <br> so paragraph/line structure is kept
+  html = html.replace(/\n/g, '<br>');
+
+  return html;
+}
+
+async function askAI(question, history) {
+  try {
+    const res = await fetch(BACKEND_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, history: history || [] }),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.error || `Backend returned status ${res.status}`);
+    }
+    const data = await res.json();
+    const rawAnswer = data.answer || "I couldn't generate a response. Please try rephrasing your question.";
+    return markdownToHtml(rawAnswer);
+  } catch (err) {
+    console.error('askAI failed:', err);
+    return PERSONA.adapt(
+      `I'm unable to reach the AI service right now. (For developers: make sure the EduBot backend server is running — see edubot-backend/README.md.) In the meantime, try one of the quick topics like Photosynthesis, Pythagorean Theorem, or Newton's Laws.`,
+      `Hmm, can't reach the AI brain right now 😅 (Dev note: backend server might not be running.) Try one of the quick-topic buttons instead for now!`,
+      `Unable to reach the AI service right now. Please make sure the backend server is running, or try one of the built-in topics.`
+    );
+  }
+}
+
+// Async wrapper around respondRuleBased(). Rule-based answers (grades,
+// attendance, the 6 built-in topics, profanity handling, etc.) return
+// instantly with no network call. Only when respondRuleBased() returns
+// null (meaning: "this was a real open-ended academic question I don't
+// have a hardcoded answer for") do we actually call the AI backend.
+//
+// recentHistory (optional) — prior chat turns BEFORE the current
+// question, used so follow-ups like "explain that in more detail" can
+// refer back to EduBot's last answer. Only the most recent 10 turns are
+// kept (matches the cap enforced again server-side).
+async function respond(raw, imageAttached, recentHistory) {
+  const ruleBasedAnswer = respondRuleBased(raw, imageAttached);
+  if (ruleBasedAnswer !== null) {
+    return { text: ruleBasedAnswer };
+  }
+  const aiAnswer = await askAI(raw, (recentHistory || []).slice(-10));
+  return { text: aiAnswer };
+}
+
+function respondRuleBased(raw, imageAttached) {
+  const q = raw.toLowerCase().trim();
+  const p = PERSONA;
+
+  // ── CHAT MEMORY ──────────────────────────────────────────
+  if (isMemoryQuery(q)) {
+    return buildMemoryResponse(q, p);
+  }
+
+  // Security
+  for (const r of SEC) if (r.test(raw)) {
+    return `<div class="sec-alert">🔒 Access denied. This request has been logged.</div>`;
+  }
+
+  // Non-academic
+  for (const r of NON_AC) if (r.test(raw)) {
+    return p.adapt(
+      `I'm sorry, I'm only able to assist with academic topics — grades, attendance, assignments, and your school subjects. Please ask me something related to your studies.`,
+      `Bro that's not really my lane 😅 I can only help with school stuff — grades, subjects, assignments n that. Ask me something academic!`,
+      `I can only help with academic questions — grades, attendance, subjects, and assignments. Please keep questions school-related!`
+    );
+  }
+
+  // Profile
+  if (/profile|about me|student detail|who am i|my info|my details|show profile|student info|my profile/i.test(q)) {
+    return `${p.adapt('Here is your student profile:','Your profile, check it out:','Your profile:')}
+<table>
+<tr><th>Field</th><th>Details</th></tr>
+<tr><td>Name</td><td>${STUDENT.name}</td></tr>
+<tr><td>Class</td><td>${STUDENT.class} — ${STUDENT.section}</td></tr>
+<tr><td>Roll No.</td><td>${STUDENT.roll}</td></tr>
+<tr><td>Student ID</td><td>${STUDENT.id}</td></tr>
+<tr><td>Guardian</td><td>${STUDENT.guardian}</td></tr>
+<tr><td>Email</td><td>${STUDENT.email}</td></tr>
+<tr><td>House</td><td>${STUDENT.house}</td></tr>
+</table>${STATE.offenseCount>0?`<br><div class="sec-alert">⚠️ ${STATE.offenseCount} language offense(s) on record.</div>`:''}`;
+  }
+
+  // Attendance
+  if (/attendance|present|absent|how many days|my attendance|check attendance|days missed|show attendance/i.test(q)) {
+    const a = ATTENDANCE;
+    return `📅 ${p.adapt('Your attendance summary:','Your attendance — here you go:','Attendance summary:')}
+<br><br><b style="color:var(--green);font-size:22px">${a.percentage}%</b> overall${p.adapt('.',` 🎉`,'')}
+<table>
+<tr><th>Month</th><th>Record</th></tr>
+${Object.entries(a.monthly).map(([m,v])=>`<tr><td>${m}</td><td>${v}</td></tr>`).join('')}
+</table><br>
+Present: <b>${a.present}</b> &nbsp;|&nbsp; Absent: <b>${a.absent}</b> &nbsp;|&nbsp; Total: <b>${a.total}</b><br><br>
+${a.percentage>=85 ? p.adapt('Your attendance is satisfactory. Keep it up.','You\'re doing great, keep showing up! 💪','Attendance is satisfactory — keep it up!') : p.adapt('Your attendance is below 85%. Please improve to avoid academic issues.','Bruh your attendance is below 85%, better start showing up more 😬','Attendance is below 85% — please improve this.')}`;
+  }
+
+  // Grades overview
+  if (/grade|mark|score|result|perform|subject|gpa|how did i do|my results|my marks|show grades|check grades/i.test(q) && !/unit|mid/i.test(q)) {
+    const avg = Math.round(GRADES.reduce((s,g)=>s+g.score,0)/GRADES.length);
+    let rows = GRADES.map(g=>`<tr><td>${g.subject}</td><td>${g.score}/100</td><td><b style="color:${g.color}">${g.grade}</b></td></tr>`).join('');
+    return `📊 ${p.adapt('Your academic performance:','Your grades — let\'s see how you\'re doing:','Your grades:')}
+<table><tr><th>Subject</th><th>Score</th><th>Grade</th></tr>${rows}</table><br>
+${p.adapt(`Overall average: <b>${avg}%</b> | Class rank: 7th / 42`,`Overall avg is <b>${avg}%</b>, ranked 7th in class ${p.suffix()}`,`Average: <b>${avg}%</b> | Rank: 7 / 42`)}<br><br>
+Ask about a specific exam: <span class="tag">Unit Test 1</span> <span class="tag">Mid-Term</span> <span class="tag">Unit Test 2</span>`;
+  }
+
+  // Mid-term
+  if (/mid.?term|midterm exam|mid term/i.test(q)) return examTable(EXAMS[1]);
+  if (/unit.?test.?1|first unit|ut1|unit 1/i.test(q)) return examTable(EXAMS[0]);
+  if (/unit.?test.?2|second unit|ut2|unit 2/i.test(q)) return examTable(EXAMS[2]);
+
+  // Assignments
+  if (/assignment|homework|task|pending|submit|deadline|due|my tasks|show tasks|pending work|overdue|what.s due/i.test(q)) {
+    const pending = ASSIGNMENTS.filter(a=>a.status==='pending');
+    const overdue = ASSIGNMENTS.filter(a=>a.status==='overdue');
+    const done    = ASSIGNMENTS.filter(a=>a.status==='done');
+    let html = `📝 ${p.adapt('Your assignments:','Your assignments — heads up:','Assignments:')}`;
+    if (overdue.length) html += `<br><br><b style="color:var(--red)">⚠️ Overdue:</b><br>`+overdue.map(a=>`• ${a.title} <i>(${a.subject})</i> — <span style="color:var(--red)">${a.due}</span>`).join('<br>');
+    if (pending.length) html += `<br><br><b style="color:var(--yellow)">⏳ Pending:</b><br>`+pending.map(a=>`• ${a.title} <i>(${a.subject})</i> — ${a.due}`).join('<br>');
+    if (done.length)    html += `<br><br><b style="color:var(--green)">✅ Submitted:</b><br>`+done.map(a=>`• ${a.title} <i>(${a.subject})</i> — ${a.due}`).join('<br>');
+    return html;
+  }
+
+  // Timetable
+  if (/timetable|schedule|today.*class|period|class.*today|my schedule|show timetable|today.s classes|what class|which class|periods today/i.test(q)) {
+    const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    const today=days[new Date().getDay()];
+    const cls=TIMETABLE[today]||TIMETABLE["Monday"];
+    return `📅 ${p.adapt(`Timetable for ${today}:`,`Today's classes (${today}):`,`${today}'s timetable:`)}
+<br><br>${cls.map((s,i)=>`<span class="tag">P${i+1}: ${s}</span>`).join(' ')}`;
+  }
+
+  // Photosynthesis
+  if (/photosynthesis/i.test(q)) {
+    return p.adapt(
+`🌿 <b>Photosynthesis</b><br><br>
+Photosynthesis is the process by which green plants, algae, and some bacteria convert light energy from the sun into chemical energy stored in glucose. This matters because almost every food chain on Earth ultimately depends on it — plants are "producers" because they are the only organisms that can make their own food directly from sunlight, water, and carbon dioxide.<br><br>
+<b>Overall equation:</b><pre>6CO₂ + 6H₂O + Light Energy → C₆H₁₂O₆ + 6O₂</pre>
+In words: six molecules of carbon dioxide plus six molecules of water, using light energy, produce one molecule of glucose and six molecules of oxygen. The oxygen we breathe is actually a waste product of this reaction.<br><br>
+<b>Where it happens:</b> Inside a plant cell organelle called the <b>chloroplast</b>. Chloroplasts contain a green pigment called <b>chlorophyll</b>, which absorbs light (mostly red and blue wavelengths, reflecting green — which is why plants look green).<br><br>
+<b>The process happens in two linked stages:</b><br><br>
+<b>1. Light-Dependent Reactions</b> (occur in the thylakoid membranes)<br>
+• Chlorophyll absorbs sunlight and uses that energy to split water molecules (H₂O) into hydrogen and oxygen — this is called photolysis.<br>
+• The oxygen is released as a byproduct (this is the O₂ we breathe).<br>
+• The energy captured is stored in two carrier molecules: <b>ATP</b> (energy currency) and <b>NADPH</b> (an electron/hydrogen carrier).<br><br>
+<b>2. Calvin Cycle / Light-Independent Reactions</b> (occur in the stroma, the fluid around the thylakoids)<br>
+• The ATP and NADPH made in stage 1 are used to take CO₂ from the air and "fix" it — building it into glucose, step by step, through a cycle of reactions.<br>
+• This stage doesn't directly need light, but it depends entirely on the products of the light reactions, so it stops once light runs out.<br><br>
+<b>Why this is one process, not two separate ones:</b> Stage 1 converts light energy into chemical energy (ATP/NADPH); Stage 2 uses that chemical energy to build glucose from CO₂. Neither stage can run for long without the other.<br><br>
+<b>Common mix-up:</b> Many students think plants "breathe in CO₂ and breathe out O₂" only during the day and do nothing at night — but plants also <i>respire</i> (like animals do) all the time, consuming O₂ and releasing CO₂. Photosynthesis only happens when there's light, but respiration happens constantly.`,
+
+`🌿 <b>Photosynthesis</b> — full breakdown, let's go 🌱<br><br>
+Basically, photosynthesis is how plants make their OWN food using sunlight. No sun, no food, no plant survival — that's why it's such a big deal. And honestly, almost every food chain on the planet traces back to this one process.<br><br>
+<b>The equation:</b><pre>6CO₂ + 6H₂O + Light → C₆H₁₂O₆ + 6O₂</pre>
+Translation: carbon dioxide + water + sunlight gets turned into glucose (sugar = plant food) + oxygen. Fun fact — the oxygen we breathe is literally just a leftover byproduct for the plant lol.<br><br>
+<b>Where's it happening?</b> Inside a tiny structure called the <b>chloroplast</b>, which has the green pigment <b>chlorophyll</b> in it. Chlorophyll soaks up red and blue light but bounces back green light — that's why plants look green to us.<br><br>
+<b>Two stages, and they're a team:</b><br><br>
+<b>Stage 1 — Light Reactions</b> (happens in the thylakoid)<br>
+• Chlorophyll grabs sunlight and uses it to split water (H₂O) apart.<br>
+• O₂ gets released as a "waste" gas — that's our oxygen supply.<br>
+• The energy gets stored in two molecules: <b>ATP</b> and <b>NADPH</b> — think of these as rechargeable batteries for stage 2.<br><br>
+<b>Stage 2 — Calvin Cycle</b> (happens in the stroma)<br>
+• Now the plant uses those "batteries" (ATP + NADPH) to grab CO₂ from the air and build it into glucose.<br>
+• This part doesn't need light directly, but it can't run without the batteries charged up in stage 1 — so if there's no light, stage 1 stops, and stage 2 runs out of fuel too.<br><br>
+<b>The trap a lot of people fall into:</b> thinking plants only "breathe" during the day. Nah — plants are ALSO respiring 24/7 (taking in O₂, releasing CO₂), just like us. Photosynthesis only kicks in when there's light. So at night, no photosynthesis, but respiration is still going ${p.suffix()}`,
+
+`🌿 <b>Photosynthesis</b><br><br>
+Photosynthesis is the process by which plants convert light energy into chemical energy stored in glucose. It is the foundation of almost every food chain, since plants are the primary producers that generate food directly from sunlight, water, and carbon dioxide.<br><br>
+<b>Overall equation:</b><pre>6CO₂ + 6H₂O + Light → C₆H₁₂O₆ + 6O₂</pre>
+This means six carbon dioxide molecules and six water molecules, powered by light energy, combine to produce one glucose molecule and six oxygen molecules — the oxygen being a byproduct.<br><br>
+<b>Location:</b> The chloroplast, a plant cell organelle containing the pigment chlorophyll, which absorbs light (mainly red and blue wavelengths) and reflects green light.<br><br>
+<b>Two connected stages:</b><br><br>
+<b>1. Light-Dependent Reactions</b> (in the thylakoid)<br>
+• Chlorophyll absorbs sunlight and splits water molecules, releasing oxygen.<br>
+• The captured energy is stored in ATP and NADPH.<br><br>
+<b>2. Calvin Cycle</b> (in the stroma)<br>
+• ATP and NADPH are used to convert CO₂ into glucose through a series of reactions.<br>
+• This stage does not require light directly but depends on the products of stage 1.<br><br>
+<b>Key point:</b> The two stages are interdependent — stage 1 converts light energy into chemical energy, and stage 2 uses that chemical energy to build glucose.<br><br>
+<b>Common misconception:</b> Plants do not photosynthesize at night since there is no light, but they continue to respire (consuming O₂, releasing CO₂) at all times, just like animals.`
+    );
+  }
+
+  // Pythagorean
+  if (/pythagor|right.?angle|hypotenuse/i.test(q)) {
+    return p.adapt(
+`📐 <b>The Pythagorean Theorem</b><br><br>
+The Pythagorean theorem describes a relationship that holds true for every right-angled triangle (a triangle with one 90° angle). It states that the square of the length of the hypotenuse (the longest side, opposite the right angle) equals the sum of the squares of the other two sides.<br><br>
+<pre>a² + b² = c²</pre>
+Here, <b>a</b> and <b>b</b> are the two shorter sides (called the "legs"), and <b>c</b> is the hypotenuse.<br><br>
+<b>Why this works:</b> If you draw a square on each of the three sides of a right triangle, the area of the square on the hypotenuse is exactly equal to the combined area of the squares on the other two sides. This was proven geometrically by the ancient Greek mathematician Pythagoras (though similar relationships were known in Babylon and India even earlier).<br><br>
+<b>Worked example:</b> Suppose a = 3 and b = 4.<br>
+Step 1: Square both legs → 3² = 9, 4² = 16<br>
+Step 2: Add them → 9 + 16 = 25<br>
+Step 3: Take the square root → √25 = 5<br>
+So the hypotenuse c = 5.<br><br>
+<b>Finding a missing leg instead:</b> If you know the hypotenuse and one leg, rearrange the formula: <pre>a² = c² − b²</pre> For example, if c = 13 and b = 12, then a² = 169 − 144 = 25, so a = 5.<br><br>
+<b>Common Pythagorean triples</b> (sets of whole numbers that satisfy the theorem exactly): (3,4,5), (5,12,13), (8,15,17), (7,24,25). These are useful to memorize for quick recognition in exams.<br><br>
+<b>Real-world use:</b> Builders use this to check if a corner is truly square (a 3-4-5 triangle), and it's the basis for calculating straight-line distance between two points on a graph.`,
+
+`📐 <b>Pythagorean Theorem</b> — here's the full thing 📏<br><br>
+So this is THE rule for right-angled triangles (any triangle with a 90° corner). It tells you exactly how the three sides relate to each other.<br><br>
+<pre>a² + b² = c²</pre>
+<b>a</b> and <b>b</b> are the two shorter sides, <b>c</b> is the longest side (called the hypotenuse) — always the one opposite the right angle.<br><br>
+<b>Why does it even work?</b> If you draw a square on each side of the triangle, the big square (on the hypotenuse) has the exact same area as the other two squares combined. Wild, but it's been proven for like 2500+ years (Pythagoras gets the credit, though people in Babylon and India knew versions of it earlier too).<br><br>
+<b>Let's do an example — say a=3, b=4:</b><br>
+Step 1: square 'em → 3²=9, 4²=16<br>
+Step 2: add → 9+16=25<br>
+Step 3: square root it → √25 = 5<br>
+Boom, c = 5.<br><br>
+<b>What if you're missing a leg instead?</b> Just flip the formula: a² = c² − b². So if c=13, b=12 → a² = 169−144 = 25 → a=5.<br><br>
+<b>Triples worth memorizing</b> (these just work out to whole numbers, exam gold): (3,4,5), (5,12,13), (8,15,17), (7,24,25).<br><br>
+<b>Why it actually matters:</b> Builders use a 3-4-5 triangle to check if a corner is properly square in real life, and it's literally how distance formulas on graphs work too ${p.suffix()}`,
+
+`📐 <b>Pythagorean Theorem</b><br><br>
+This theorem applies to every right-angled triangle. It states that the square of the hypotenuse (the side opposite the right angle) equals the sum of the squares of the other two sides.<br><br>
+<pre>a² + b² = c²</pre>
+Where a and b are the two shorter legs, and c is the hypotenuse.<br><br>
+<b>Why it works:</b> A square drawn on the hypotenuse has an area exactly equal to the combined area of squares drawn on the other two sides. This was proven by Pythagoras, with related results known earlier in Babylonian and Indian mathematics.<br><br>
+<b>Worked example:</b> Let a = 3, b = 4.<br>
+Step 1: 3² = 9, 4² = 16<br>
+Step 2: 9 + 16 = 25<br>
+Step 3: √25 = 5 → c = 5<br><br>
+<b>Finding a missing leg:</b> Rearrange to a² = c² − b². If c = 13, b = 12, then a² = 169 − 144 = 25, so a = 5.<br><br>
+<b>Common Pythagorean triples:</b> (3,4,5), (5,12,13), (8,15,17), (7,24,25) — worth memorizing for quick use in exams.<br><br>
+<b>Practical use:</b> Used to verify right angles in construction (3-4-5 method) and to calculate distance between two points on a coordinate plane.`
+    );
+  }
+
+  // Newton
+  if (/newton|laws of motion|inertia|force.*accel/i.test(q)) {
+    return p.adapt(
+`⚙️ <b>Newton's Three Laws of Motion</b><br><br>
+Sir Isaac Newton published these three laws in 1687, and together they explain how and why objects move (or don't move) the way they do. They form the foundation of classical mechanics.<br><br>
+<b>1st Law — The Law of Inertia</b><br>
+An object at rest stays at rest, and an object in motion stays in motion at constant velocity (same speed and direction), unless acted upon by a net external force.<br>
+<i>Why this matters:</i> It tells us that objects don't naturally "want" to stop — friction and other forces are what slow things down. This is why you feel pushed forward when a car suddenly brakes: your body wants to keep moving at the same speed it was already going.<br><br>
+<b>2nd Law — F = ma</b><br>
+<pre>Force = mass × acceleration</pre>
+The acceleration of an object depends on two things: how much force is applied, and how much mass the object has. A bigger force causes more acceleration; a bigger mass resists acceleration more (it's harder to speed up or slow down something heavy).<br><br>
+<b>Worked example:</b> If a 10 kg object needs an acceleration of 2 m/s², the force required is:<pre>F = m × a = 10 × 2 = 20 N (Newtons)</pre><br>
+<b>3rd Law — Action and Reaction</b><br>
+For every action, there is an equal and opposite reaction. If object A pushes on object B, object B pushes back on object A with the same amount of force, in the opposite direction.<br>
+<i>Example:</i> When you jump, you push down on the ground, and the ground pushes back up on you with equal force — that's what propels you upward. Rockets work the same way: they push hot gas downward, and the gas pushes the rocket upward.<br><br>
+<b>How the three laws connect:</b> The 1st law describes what happens with no net force; the 2nd law quantifies what happens when there IS a net force; the 3rd law explains where forces come from in the first place — they always come in pairs.`,
+
+`⚙️ <b>Newton's Laws of Motion</b> — the full rundown 🚀<br><br>
+Isaac Newton dropped these three laws back in 1687 and honestly they still explain basically all of everyday motion. Let's break each one down properly.<br><br>
+<b>1st Law — Inertia</b><br>
+Stuff that's not moving stays not moving, and stuff that's already moving keeps moving at the same speed/direction — UNLESS something pushes or pulls on it.<br>
+<i>Real example:</i> ever notice you lurch forward when a car slams the brakes? That's because your body wants to keep going at the speed it was already at — that's inertia in action.<br><br>
+<b>2nd Law — F = ma</b><br>
+<pre>Force = mass × acceleration</pre>
+Basically: more force = more acceleration. But also, heavier stuff is harder to speed up or slow down (more mass = more resistance to acceleration).<br><br>
+<b>Quick example:</b> 10 kg object, you want it to accelerate at 2 m/s². How much force do you need?<pre>F = 10 × 2 = 20 N</pre>Easy.<br><br>
+<b>3rd Law — Action-Reaction</b><br>
+Every push has an equal push back in the opposite direction. If you push on something, it pushes back on you exactly as hard.<br>
+<i>Example:</i> when you jump, you push down on the ground — and the ground pushes you UP with the same force, which is literally what launches you into the air. Same idea is how rockets work — push gas down, get pushed up.<br><br>
+<b>How they all connect:</b> Law 1 = what happens with zero net force. Law 2 = what happens when there IS a force. Law 3 = where forces actually come from (always in pairs) ${p.suffix()}`,
+
+`⚙️ <b>Newton's Laws of Motion</b><br><br>
+Isaac Newton published these three laws in 1687, forming the foundation of classical mechanics — explaining how and why objects move.<br><br>
+<b>1st Law (Inertia):</b> An object at rest stays at rest, and an object in motion stays in motion at constant velocity, unless acted upon by a net external force. This explains why passengers lurch forward when a car brakes suddenly — their bodies continue moving at the original speed.<br><br>
+<b>2nd Law:</b><pre>Force = mass × acceleration</pre>
+Acceleration depends on the force applied and the object's mass. Example: a 10 kg object accelerating at 2 m/s² requires a force of:<pre>F = 10 × 2 = 20 N</pre><br>
+<b>3rd Law (Action-Reaction):</b> Every action has an equal and opposite reaction. When you jump, you push down on the ground, and the ground pushes back up on you with equal force — this is what propels you upward. Rockets use the same principle, pushing gas downward to move upward.<br><br>
+<b>How they connect:</b> The 1st law describes motion with no net force, the 2nd law quantifies motion when force is applied, and the 3rd law explains that forces always occur in equal, opposite pairs.`
+    );
+  }
+
+  // French Revolution
+  if (/french revolution|bastille|napoleon|estates/i.test(q)) {
+    return p.adapt(
+`🏰 <b>The French Revolution (1789–1799)</b><br><br>
+The French Revolution was a period of radical political and social upheaval in France that overthrew the monarchy, dismantled the old feudal system, and reshaped not just France but eventually the political landscape of much of Europe.<br><br>
+<b>Causes — why it happened:</b><br>
+• <b>Heavy taxation and inequality:</b> French society was divided into three "Estates" — the clergy (1st Estate), the nobility (2nd Estate), and everyone else (3rd Estate, ~98% of the population). The 3rd Estate paid almost all the taxes while the 1st and 2nd Estates paid very little.<br>
+• <b>Absolute monarchy:</b> King Louis XVI held near-total power, with no real check on royal authority, leading to widespread frustration over a lack of representation.<br>
+• <b>Enlightenment ideas:</b> Thinkers like Voltaire, Rousseau, and Montesquieu spread ideas about liberty, equality, and the rights of citizens — directly challenging the idea that kings ruled by divine right.<br>
+• <b>Economic crisis and food scarcity:</b> Poor harvests and France's massive debt (partly from funding the American Revolution) caused bread prices to skyrocket, leaving ordinary people desperate.<br><br>
+<b>Key events, in order:</b><br>
+• <b>Storming of the Bastille (July 14, 1789):</b> Parisians stormed this prison/fortress, a symbol of royal tyranny — now celebrated as Bastille Day, France's national holiday.<br>
+• <b>Declaration of the Rights of Man and of the Citizen (August 1789):</b> A foundational document proclaiming liberty, equality, and fraternity as universal rights.<br>
+• <b>The Reign of Terror (1793–1794):</b> A violent period led by Maximilien Robespierre where thousands suspected of opposing the revolution were executed by guillotine.<br>
+• <b>Rise of Napoleon Bonaparte (1799):</b> A military general who seized power in a coup, eventually crowning himself Emperor — effectively ending the revolutionary period while keeping some of its reforms.<br><br>
+<b>Lasting motto:</b> <i>Liberté, Égalité, Fraternité</i> ("Liberty, Equality, Fraternity") — still France's national motto today.<br><br>
+<b>Why it matters historically:</b> It inspired revolutions and independence movements across the world and permanently weakened the idea that monarchs had an unquestionable, God-given right to absolute rule.`,
+
+`🏰 <b>French Revolution (1789–1799)</b> — let's get into it 👑<br><br>
+This was basically when France completely flipped its system — kicked out absolute royal rule, tore down the old feudal order, and ended up changing the political game across Europe.<br><br>
+<b>Why did it kick off?</b><br>
+• <b>Unfair taxes:</b> France was split into 3 "Estates" — clergy, nobility, and literally everyone else (3rd Estate = ~98% of people). Guess who paid almost all the taxes? Yep, the 3rd Estate, while the rich Estates barely paid anything.<br>
+• <b>The king had WAY too much power:</b> Louis XVI basically ran the show with no real checks on him, which annoyed a lot of people who had zero say.<br>
+• <b>Enlightenment vibes:</b> Thinkers like Voltaire and Rousseau were out here spreading ideas about liberty and equality, basically saying "why does the king get to rule just because he's the king?"<br>
+• <b>Money problems + food shortages:</b> Bad harvests + France being broke (partly from funding the American Revolution) = bread got expensive = people got desperate and angry.<br><br>
+<b>The big moments:</b><br>
+• <b>Storming of the Bastille (July 14, 1789):</b> People stormed this prison that symbolized royal tyranny. This date is now France's national holiday.<br>
+• <b>Declaration of the Rights of Man (Aug 1789):</b> A huge document declaring liberty, equality, and basic rights for citizens.<br>
+• <b>The Reign of Terror (1793–94):</b> A pretty brutal phase where Robespierre had thousands of "suspected enemies of the revolution" executed via guillotine.<br>
+• <b>Napoleon takes over (1799):</b> A general who seized power and later crowned himself Emperor — kind of ended the revolution's chaos but kept some of its changes.<br><br>
+<b>The famous motto:</b> <i>Liberté, Égalité, Fraternité</i> ("Liberty, Equality, Fraternity") — France still uses this today.<br><br>
+<b>Why it's a big deal:</b> It inspired tons of other revolutions worldwide and basically ended the idea that kings rule because "God said so" ${p.suffix()}`,
+
+`🏰 <b>French Revolution (1789–1799)</b><br><br>
+A period of major political and social change in France that overthrew the monarchy and dismantled the feudal system, with effects that reshaped Europe's political landscape.<br><br>
+<b>Causes:</b><br>
+• <b>Unequal taxation:</b> French society was divided into three Estates — clergy, nobility, and the rest of the population (3rd Estate, ~98%). The 3rd Estate bore almost all tax burden.<br>
+• <b>Absolute monarchy:</b> King Louis XVI held near-total power with little accountability.<br>
+• <b>Enlightenment ideas:</b> Thinkers like Voltaire and Rousseau promoted liberty and equality, challenging the monarchy's authority.<br>
+• <b>Economic crisis:</b> Poor harvests and national debt caused food prices to rise sharply.<br><br>
+<b>Key events:</b><br>
+• <b>Storming of the Bastille</b> — July 14, 1789, now France's national holiday.<br>
+• <b>Declaration of the Rights of Man</b> — August 1789, establishing core civil rights.<br>
+• <b>Reign of Terror (1793–1794)</b> — period of mass executions led by Robespierre.<br>
+• <b>Rise of Napoleon Bonaparte (1799)</b> — seized power, later became Emperor.<br><br>
+<b>Motto:</b> <i>Liberté, Égalité, Fraternité</i> — still France's national motto.<br><br>
+<b>Significance:</b> Inspired revolutions worldwide and weakened the concept of absolute monarchy by divine right.`
+    );
+  }
+
+  // Python / Fibonacci
+  if (/python|fibonacci|programming|code/i.test(q)) {
+    return p.adapt(
+`💻 <b>Python — The Fibonacci Sequence</b><br><br>
+The Fibonacci sequence is a series of numbers where each number is the sum of the two numbers before it, starting with 0 and 1: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34...<br><br>
+<b>How the program works, step by step:</b>
+<pre>def fibonacci(n):
+    a, b = 0, 1
+    for _ in range(n):
+        print(a, end=' ')
+        a, b = b, a + b
+
+fibonacci(10)
+# Output: 0 1 1 2 3 5 8 13 21 34</pre>
+• <b>Line 2:</b> We start with two variables, <b>a = 0</b> and <b>b = 1</b> — these represent the current and next Fibonacci numbers.<br>
+• <b>Line 3:</b> The loop runs <b>n</b> times (10 in this case), printing one number per iteration.<br>
+• <b>Line 4:</b> Each time through the loop, we print the current value of <b>a</b>.<br>
+• <b>Line 5:</b> This is the clever part — <b>a, b = b, a + b</b> simultaneously updates both variables: <b>a</b> becomes the old <b>b</b>, and <b>b</b> becomes the sum of the old <b>a</b> and old <b>b</b>. This is what generates the next number in the sequence.<br><br>
+<b>Why use this "iterative" approach instead of recursion?</b> A recursive version (where the function calls itself) is shorter to write but recalculates the same values many times, making it very slow for larger <b>n</b>. This loop-based version only calculates each number once.<br><br>
+<b>Time and space complexity:</b> O(n) time — because we do one simple operation per loop iteration, and the number of iterations grows directly with n. O(1) space — because we only ever store two numbers (a and b) at once, no matter how large n gets.<br><br>
+<b>Where this comes up in real life:</b> The Fibonacci sequence appears in nature (sunflower seed spirals, nautilus shells, branching patterns in trees) and is a classic example used to teach loops, variable swapping, and algorithm efficiency.`,
+
+`💻 <b>Python — Fibonacci, fully explained</b> 🐍<br><br>
+Fibonacci sequence = each number is just the last two numbers added together, starting from 0 and 1: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34...<br><br>
+<b>Here's the code, broken down:</b>
+<pre>def fibonacci(n):
+    a, b = 0, 1
+    for _ in range(n):
+        print(a, end=' ')
+        a, b = b, a + b
+
+fibonacci(10)
+# Output: 0 1 1 2 3 5 8 13 21 34</pre>
+• <b>Line 2:</b> set up two starter variables, a=0 and b=1 (current number and next number).<br>
+• <b>Line 3:</b> loop runs n times (here, 10), printing one number each round.<br>
+• <b>Line 4:</b> print whatever 'a' currently is.<br>
+• <b>Line 5:</b> the actual magic — <b>a, b = b, a+b</b> swaps things around: a grabs the old value of b, and b becomes old-a + old-b. That's literally how you generate the next Fibonacci number.<br><br>
+<b>Why loop instead of recursion?</b> You could write this with a function calling itself (recursion), and it'd look shorter, but it ends up recalculating the SAME numbers over and over which gets painfully slow for bigger n. This loop version calculates each number exactly once — way more efficient.<br><br>
+<b>Speed/memory-wise:</b> O(n) time (one quick step per loop, scales directly with n) and O(1) space (you're only ever storing 2 numbers — a and b — no matter how big n gets).<br><br>
+<b>Why it's everywhere:</b> Fibonacci shows up in nature all the time — sunflower spirals, shells, tree branching — and it's a classic teaching example for loops, variable swapping, and thinking about how efficient your code actually is ${p.suffix()}`,
+
+`💻 <b>Python — Fibonacci Sequence</b><br><br>
+The Fibonacci sequence: each number is the sum of the previous two, starting with 0 and 1 — 0, 1, 1, 2, 3, 5, 8, 13, 21, 34...<br><br>
+<b>Code breakdown:</b>
+<pre>def fibonacci(n):
+    a, b = 0, 1
+    for _ in range(n):
+        print(a, end=' ')
+        a, b = b, a + b
+
+fibonacci(10)
+# Output: 0 1 1 2 3 5 8 13 21 34</pre>
+• <b>a, b = 0, 1</b> — initializes the current and next Fibonacci numbers.<br>
+• The loop runs n times, printing the current value of a each iteration.<br>
+• <b>a, b = b, a + b</b> simultaneously updates both: a takes b's old value, and b becomes the sum of the previous a and b.<br><br>
+<b>Why iterative over recursive:</b> A recursive approach recalculates the same values repeatedly, making it inefficient for larger n. This loop calculates each value only once.<br><br>
+<b>Complexity:</b> O(n) time, O(1) space — only two variables are stored regardless of how large n is.<br><br>
+<b>Relevance:</b> Fibonacci numbers appear in nature (spiral patterns, branching) and are commonly used to teach loops and algorithm efficiency.`
+    );
+  }
+
+  // Quadratic
+  if (/quadratic|discriminant|ax²/i.test(q)) {
+    return p.adapt(
+`📐 <b>Quadratic Equations</b><br><br>
+A quadratic equation is any equation that can be written in the standard form:<pre>ax² + bx + c = 0</pre>where <b>a</b>, <b>b</b>, and <b>c</b> are known numbers (constants), <b>a</b> cannot be 0, and <b>x</b> is the unknown we want to solve for. The "²" (x squared) is what makes it quadratic rather than linear.<br><br>
+<b>The Quadratic Formula</b> — this works for solving ANY quadratic equation, no matter what:<pre>x = (−b ± √(b² − 4ac)) / 2a</pre>
+The "±" means there are generally two answers: one using +, one using −.<br><br>
+<b>Worked example:</b> Solve x² + 5x + 6 = 0 (so a=1, b=5, c=6)<br>
+Step 1: Calculate the discriminant → b² − 4ac = 25 − 24 = 1<br>
+Step 2: Take the square root → √1 = 1<br>
+Step 3: Apply the formula → x = (−5 ± 1) / 2<br>
+Step 4: Two answers → x = (−5+1)/2 = −2, and x = (−5−1)/2 = −3<br><br>
+<b>The Discriminant (Δ = b² − 4ac)</b> — this single value tells you, before even fully solving, what KIND of answers you'll get:<br>
+• <b>Δ > 0</b> → Two distinct real roots (the parabola crosses the x-axis at two different points)<br>
+• <b>Δ = 0</b> → Two equal real roots (the parabola just touches the x-axis at exactly one point)<br>
+• <b>Δ < 0</b> → No real roots (the parabola never touches the x-axis at all — the solutions involve imaginary numbers)<br><br>
+<b>Why this matters geometrically:</b> A quadratic equation graphs as a parabola (a U-shaped curve). The "roots" you're solving for are simply the x-values where that curve crosses the horizontal axis — which is also why there can be 0, 1, or 2 real solutions.`,
+
+`📐 <b>Quadratic Equations</b> — let's break it all down 🧮<br><br>
+A quadratic equation is anything that fits this shape:<pre>ax² + bx + c = 0</pre>where a, b, c are just numbers (a can't be 0), and x is what you're solving for. The x² is the giveaway that makes it "quadratic" instead of a regular linear equation.<br><br>
+<b>The Quadratic Formula</b> (this solves literally any quadratic, guaranteed):<pre>x = (−b ± √(b² − 4ac)) / 2a</pre>
+That "±" means you usually get TWO answers — one from + and one from −.<br><br>
+<b>Example time — solve x² + 5x + 6 = 0</b> (a=1, b=5, c=6)<br>
+Step 1: discriminant first → b²−4ac = 25−24 = 1<br>
+Step 2: square root it → √1 = 1<br>
+Step 3: plug into formula → x = (−5 ± 1) / 2<br>
+Step 4: split it → x = (−5+1)/2 = −2, and x = (−5−1)/2 = −3<br><br>
+<b>The Discriminant (Δ = b²−4ac)</b> — this one number basically previews what your answer's gonna look like before you even fully solve it:<br>
+• <b>Δ > 0</b> → two different real answers<br>
+• <b>Δ = 0</b> → two answers, but they're the same number<br>
+• <b>Δ < 0</b> → no real answers at all (you'd need imaginary numbers)<br><br>
+<b>Why does this even happen geometrically?</b> A quadratic graphs as a parabola (that U-shaped curve). The "roots" are literally just where that curve crosses the x-axis — which is exactly why you can get 0, 1, or 2 solutions depending on the shape ${p.suffix()}`,
+
+`📐 <b>Quadratic Equations</b><br><br>
+A quadratic equation has the standard form:<pre>ax² + bx + c = 0</pre>where a, b, c are constants (a ≠ 0) and x is the unknown.<br><br>
+<b>Quadratic Formula</b> (solves any quadratic equation):<pre>x = (−b ± √(b² − 4ac)) / 2a</pre>
+The ± typically produces two solutions.<br><br>
+<b>Worked example:</b> Solve x² + 5x + 6 = 0 (a=1, b=5, c=6)<br>
+Step 1: Discriminant = b²−4ac = 25−24 = 1<br>
+Step 2: √1 = 1<br>
+Step 3: x = (−5 ± 1)/2<br>
+Step 4: x = −2 or x = −3<br><br>
+<b>Discriminant (Δ = b²−4ac):</b><br>
+• Δ > 0 → Two distinct real roots<br>
+• Δ = 0 → Two equal real roots<br>
+• Δ < 0 → No real roots<br><br>
+<b>Geometric meaning:</b> A quadratic equation graphs as a parabola, and its roots are the points where the curve crosses the x-axis — explaining why there can be 0, 1, or 2 real solutions.`
+    );
+  }
+
+  // Greeting
+  if (/^(hi|hello|hey|good morning|good afternoon|good evening|namaste|sup|yo|what.s up|wassup|hiya|greetings|howdy)\b/i.test(q)) {
+    const g = p.greeting();
+    return p.adapt(
+      `${g}, ${STUDENT.name}! How can I assist you with your studies today?`,
+      `${g} ${STUDENT.name}! 👋 What's up? Ask me anything school-related and I got you ${p.suffix()}`,
+      `${g}, ${STUDENT.name}! Ask me about your grades, attendance, assignments, or any subject.`
+    );
+  }
+
+  // Help
+  if (/^(help|commands|options|what can you|what do you do|capabilities|features|guide|how to use|assist me)$/i.test(q) || /what can you (do|help|assist)/i.test(q)) {
+    return `${p.adapt('Here is what I can help you with:','Here\'s what I can do for you:','What I can help with:')}<br><br>
+<span class="tag">📊 Grades</span> <span class="tag">📅 Attendance</span> <span class="tag">📝 Assignments</span> <span class="tag">👤 Profile</span> <span class="tag">📅 Timetable</span><br><br>
+<span class="tag">🌿 Photosynthesis</span> <span class="tag">📐 Maths</span> <span class="tag">⚙️ Physics</span> <span class="tag">🏰 History</span> <span class="tag">💻 Python</span><br><br>
+${p.adapt('You may also upload academic images or documents using the 📎 button.','Also you can upload your project pics or docs with the 📎 button!','Upload academic images or documents with the 📎 button.')}`;
+  }
+
+  // Image analysis fallback (when image was sent)
+  if (imageAttached) {
+    return p.adapt(
+      `I have received your uploaded file. If it contains academic content such as a diagram, equation, or assignment, please describe what you need help with and I will assist you.`,
+      `Got your upload! 👀 What do you need help with from it? Describe the question or topic and I'll help you out ${p.suffix()}`,
+      `File received! Describe what you need help with from it and I'll assist you.`
+    );
+  }
+
+  // Generic academic question that didn't match one of the 6 built-in
+  // topics — this used to just ask the student to "be more specific."
+  // Now we hand it off to the real AI backend instead. Returning null
+  // here is the signal the async respond() wrapper looks for.
+  if (/what is|what are|explain|define|tell me|how does|how do|why is|why are|describe|give me|show me|teach me|notes on|help with|study|learn/i.test(q)) {
+    return null;
+  }
+
+  // Follow-up / refinement requests on a PREVIOUS answer — e.g. "more
+  // detail", "explain it simpler", "shorter please", "give an example",
+  // "explain like I'm in grade 5". These rarely contain words like
+  // "explain" or "what is" on their own, so without this check they'd
+  // fall through to the generic "I can only help with academic topics"
+  // rejection below — even though they're a completely valid academic
+  // request. Routing these to AI (with conversation history attached)
+  // lets the system prompt's "adjust your previous answer" rule apply.
+  if (/\b(more detail|in detail|simpler|simplify|shorter|shorten|longer|expand|elaborate|break it down|like i'?m in (grade|class|year)|easier|dumb ?it down|less detail|too (long|short|complex|complicated|hard)|give (an|another) example|one more example|rephrase|reword|summari[sz]e (it|that)|in (other|simpler) words)\b/i.test(q)) {
+    return null;
+  }
+
+  // Default — input that isn't even phrased as a question/request
+  // (e.g. random words). Stays rule-based so we don't burn an API
+  // call on every stray message that isn't really asking anything.
+  return p.adapt(
+    `I'm sorry, I can only assist with academic topics. Please ask about your grades, attendance, assignments, timetable, or school subjects.`,
+    `Hmm I can only do school stuff bro 😅 Ask me about your grades, assignments, or any subject topic!`,
+    `I can only help with academic questions. Ask about grades, attendance, assignments, timetable, or subjects!`
+  );
+}
+
+function examTable(exam) {
+  const rows = exam.results.map(r=>{
+    const pct=Math.round(r.sc/r.mx*100);
+    const g=pct>=90?'A+':pct>=80?'A':pct>=70?'B+':pct>=60?'B':'C';
+    return `<tr><td>${r.s}</td><td>${r.sc}/${r.mx}</td><td>${pct}%</td><td><b>${g}</b></td></tr>`;
+  }).join('');
+  return `📊 <b>${exam.name}</b> (${exam.date})<br><table><tr><th>Subject</th><th>Score</th><th>%</th><th>Grade</th></tr>${rows}</table>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HANDLE SEND
+// ═══════════════════════════════════════════════════════════
+function handleSend() {
+  const inp = document.getElementById('chat-input');
+  const raw = inp.value.trim();
+  const hasImg = !!pendingImage;
+
+  if (!raw && !hasImg) return;
+
+  inp.value = '';
+  inp.style.height = 'auto';
+
+  // Censor profanity
+  const { censored, found } = censorText(raw);
+
+  // Validate image
+  if (hasImg && pendingImage.isImage && !pendingImage.validated) {
+    // Non-academic filename — reject
+    appendMsg('user', esc(censored || '(image)'), '', pendingImage.dataUrl);
+    removeImage();
+    botWarn(`🚫 Sorry, you can only upload your projects or academic-related things. Non-academic images are not allowed.`);
+    if (found) handleOffense(censored);
+    return;
+  }
+
+  // Show user bubble
+  const imgUrl = (hasImg && pendingImage.isImage) ? pendingImage.dataUrl : null;
+  const docLabel = (hasImg && !pendingImage.isImage) ? `<br>📄 <i>${pendingImage.docName}</i>` : '';
+  appendMsg('user', esc(censored) + docLabel, '', imgUrl);
+
+  const capturedImg = hasImg;
+  removeImage();
+
+  // Offense handling
+  if (found) {
+    handleOffense(censored);
+    return;
+  }
+
+  // Update personality
+  if (raw) PERSONA.update(raw);
+
+  showTyping();
+  const delay = 550 + Math.random() * 800;
+  setTimeout(async () => {
+    // Capture history BEFORE pushing the current question, so what we
+    // send to the AI backend as "prior context" doesn't include the
+    // question itself (that's sent separately as the current turn).
+    const priorHistory = STATE.history.slice();
+    STATE.history.push({ role: 'user', text: censored, time: ts() });
+    // Typing indicator stays visible through respond() — for rule-based
+    // answers that resolves almost instantly; for AI answers it stays
+    // up for as long as the backend takes to reply.
+    const { text: reply } = await respond(censored || '', capturedImg, priorHistory);
+    removeTyping();
+    appendMsg('bot', reply);
+    STATE.history.push({ role: 'bot', text: reply, time: ts() });
+    saveState();
+  }, delay);
+}
+
+function handleOffense(censored) {
+  STATE.offenseCount++;
+  saveState();
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    appendMsg('bot',
+      `⚠️ Abusive words were detected and automatically removed from your message (shown as ***).<br><br>🚨 <b>Incident reported to teacher and administrator.</b> This is offense #${STATE.offenseCount}.`,
+      'warn');
+    if (censored.replace(/\*/g,'').trim().length > 1) {
+      showTyping();
+      setTimeout(async () => {
+        PERSONA.update(censored);
+        const { text: reply } = await respond(censored.replace(/\*+/g,'').trim(), false, STATE.history);
+        removeTyping();
+        appendMsg('bot', reply);
+      }, 700);
+    }
+  }, 800);
+}
+
+function sendQuick(text) {
+  document.getElementById('chat-input').value = text;
+  handleSend();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CLEAR CHAT
+// ═══════════════════════════════════════════════════════════
+function openClearModal()  { document.getElementById('clear-modal').classList.add('open'); }
+function closeClearModal() { document.getElementById('clear-modal').classList.remove('open'); }
+
+function executeClear() {
+  closeClearModal();
+  // Don't delete old session — just start fresh one
+  newChat();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  WELCOME CARD
+// ═══════════════════════════════════════════════════════════
+function renderWelcome() {
+  const area = document.getElementById('chat-area');
+  const w = document.createElement('div');
+  w.className = 'welcome';
+  w.innerHTML = `
+    <div class="welcome-title">👋 Hey, ${STUDENT.name}!</div>
+    <div class="welcome-sub">I'm EduBot — your school assistant. Ask me about your grades, attendance, assignments, or any academic topic. I'll adapt to how you talk!</div>
+    <div class="chips">
+      <button class="chip" onclick="sendQuick('How did I perform on my exams?')">📊 My Grades</button>
+      <button class="chip" onclick="sendQuick('What is my attendance?')">📅 Attendance</button>
+      <button class="chip" onclick="sendQuick('Show my assignments')">📝 Assignments</button>
+      <button class="chip" onclick="sendQuick('Show my profile')">👤 My Profile</button>
+      <button class="chip" onclick="sendQuick('Explain photosynthesis')">🌿 Photosynthesis</button>
+      <button class="chip" onclick="sendQuick('What is the Pythagorean theorem?')">📐 Pythagorean</button>
+    </div>`;
+  area.appendChild(w);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  THEME
+// ═══════════════════════════════════════════════════════════
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('theme-btn').textContent = dark ? '🌙' : '☀️';
+  localStorage.setItem('edubot_theme', dark ? 'light' : 'dark');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  INPUT EVENTS
+// ═══════════════════════════════════════════════════════════
+document.getElementById('chat-input').addEventListener('input', function() {
+  // Real-time censor
+  const pos = this.selectionStart;
+  const { censored } = censorText(this.value);
+  if (censored !== this.value) {
+    const diff = censored.length - this.value.length;
+    this.value = censored;
+    this.setSelectionRange(pos + diff, pos + diff);
+  }
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+  const len = this.value.length;
+  document.getElementById('input-hint').textContent = len > 500 ? `${len}/600` : 'Press Enter to send · Shift+Enter for new line';
+});
+
+document.getElementById('chat-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+});
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+(function init() {
+  // ── Theme ──
+  const theme = localStorage.getItem('edubot_theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('theme-btn').textContent = theme === 'dark' ? '🌙' : '☀️';
+
+  // ── Username ──
+  const savedName = localStorage.getItem('edubot_username');
+  if (savedName) {
+    STUDENT.name = savedName;
+    const nd = document.getElementById('name-display');
+    if (nd) nd.textContent = savedName;
+  }
+
+  // ── Load all sessions (+ migrate legacy single-session) ──
+  loadAllSessions();
+  loadState(); // runs migration of old edubot_state2 key
+
+  // ── Restore or create active session ──
+  const savedActiveId = localStorage.getItem(ACTIVE_KEY);
+  const existing = savedActiveId && SESSIONS.find(s => s.id === savedActiveId);
+
+  if (existing) {
+    ACTIVE_ID = existing.id;
+    STATE.history = existing.history || [];
+    STATE.offenseCount = existing.offenseCount || 0;
+  } else if (SESSIONS.length) {
+    // Open most recent session
+    ACTIVE_ID = SESSIONS[0].id;
+    STATE.history = SESSIONS[0].history || [];
+    STATE.offenseCount = SESSIONS[0].offenseCount || 0;
+    try { localStorage.setItem(ACTIVE_KEY, ACTIVE_ID); } catch {}
+  } else {
+    // Fresh install — create first session
+    const sess = createSession();
+    ACTIVE_ID = sess.id;
+    try { localStorage.setItem(ACTIVE_KEY, ACTIVE_ID); } catch {}
+  }
+
+  PERSONA.loadFromLS();
+
+  // ── Render sidebar ──
+
+  // On mobile start sidebar collapsed
+  if (window.innerWidth <= 680) {
+    const sbEl = document.getElementById('sessions-sidebar');
+    if (sbEl) sbEl.classList.add('collapsed');
+  }
+
+  renderSessionsList();
+
+  // ── Render chat ──
+  // Clear first: the saved HTML can have stale chat content baked in
+  // (e.g. from "Save Page As"), and without this, every load would
+  // stack duplicate welcome cards / greetings on top of it.
+  document.getElementById('chat-area').innerHTML = '';
+  renderWelcome();
+  if (STATE.history && STATE.history.length) {
+    STATE.history.forEach(m => appendMsg(m.role, m.text));
+  } else {
+    setTimeout(() => {
+      appendMsg('bot', `👋 Hey ${STUDENT.name}! I'm EduBot. Ask me anything about your studies, grades, or school subjects — and I'll pick up on your style as we chat!`);
+    }, 400);
+  }
+})();
+
+// ═══════════════════════════════════════════════════════════
+//  EDITABLE NAME
+// ═══════════════════════════════════════════════════════════
+function startEditName(e) {
+  e.stopPropagation();
+  const wrap = document.getElementById('name-edit-wrap');
+  if (wrap.classList.contains('editing')) return;
+  const inp = document.getElementById('name-input');
+  inp.value = STUDENT.name;
+  wrap.classList.add('editing');
+  inp.focus();
+  inp.select();
+}
+
+function finishEditName() {
+  const wrap = document.getElementById('name-edit-wrap');
+  const inp = document.getElementById('name-input');
+  const display = document.getElementById('name-display');
+  const val = inp.value.trim();
+  if (val.length > 0 && val !== STUDENT.name) {
+    const oldName = STUDENT.name;
+    STUDENT.name = val;
+    display.textContent = val;
+    localStorage.setItem('edubot_username', val);
+
+    // Update welcome card title if visible
+    const wt = document.querySelector('.welcome-title');
+    if (wt) wt.textContent = '\uD83D\uDC4B Hey, ' + val + '!';
+
+    // Update ALL existing bubble text nodes that contain the old name
+    const bubbles = document.querySelectorAll('.bubble');
+    bubbles.forEach(bubble => {
+      replaceTextInNode(bubble, oldName, val);
+    });
+
+    // Also update stored chat history so reloads use the new name
+    if (STATE.history) {
+      STATE.history = STATE.history.map(m => ({
+        ...m,
+        text: m.text.replace(new RegExp(escapeRegex(oldName), 'g'), val)
+      }));
+      saveState();
+    }
+  }
+  wrap.classList.remove('editing');
+}
+
+// Walk all text nodes inside an element and replace occurrences of oldStr with newStr
+function replaceTextInNode(el, oldStr, newStr) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+  const nodes = [];
+  let node;
+  while ((node = walker.nextNode())) nodes.push(node);
+  nodes.forEach(n => {
+    if (n.nodeValue.includes(oldStr)) {
+      n.nodeValue = n.nodeValue.replace(new RegExp(escapeRegex(oldStr), 'g'), newStr);
+    }
+  });
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function nameKeydown(e) {
+  if (e.key === 'Enter') { e.preventDefault(); finishEditName(); }
+  if (e.key === 'Escape') {
+    document.getElementById('name-edit-wrap').classList.remove('editing');
+  }
+}
+
+
+// ═══════════════════════════════════════════════════════════
+//  SIDEBAR TOGGLE
+// ═══════════════════════════════════════════════════════════
+function toggleSidebar() {
+  const sb = document.getElementById('sessions-sidebar');
+  sb.classList.toggle('collapsed');
+}
+function closeSidebarMobile() {
+  if (window.innerWidth <= 680) {
+    document.getElementById('sessions-sidebar').classList.add('collapsed');
+    document.getElementById('sidebar-overlay').classList.remove('on');
+  }
+}
+// On mobile: show overlay when sidebar opens
+const _sb = document.getElementById('sessions-sidebar');
+if (_sb) {
+  const obs = new MutationObserver(() => {
+    if (window.innerWidth <= 680) {
+      const open = !_sb.classList.contains('collapsed');
+      document.getElementById('sidebar-overlay').classList.toggle('on', open);
+    }
+  });
+  obs.observe(_sb, { attributes: true, attributeFilter: ['class'] });
+}
+
+</script>
+</div><!-- /main-wrap -->
+
+
+</body></html>
